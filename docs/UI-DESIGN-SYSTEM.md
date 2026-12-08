@@ -71,3 +71,6 @@ Stand: 2026-12-08
 - Ortsillustrationen erhalten eine feinere Licht-/Kontrastbehandlung, eine dezente Innenrahmung und bessere Tiefenwirkung.
 - Navigations- und Dialogflächen nutzen einen konsistenten Obsidian-/Bronze-Look sowie sichtbare Tastatur-Fokuszustände.
 - Die Atlasdaten werden vor Dev-Start, Tests und Build validiert und zusammengesetzt; die Spiel- und Speicherlogik bleibt unangetastet.
+
+- Startseite und Hauptnavigation verwenden die freigegebene Dark-Fantasy-/Antikgold-Gestaltung mit klarer Hierarchie und großen Touchflächen.
+- Regionssymbole sind eigenständige SVG-Piktogramme statt Unicode-Zeichen.

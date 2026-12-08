@@ -64,3 +64,18 @@ test("developer profile is a separate angelic Elf test character and migrates ol
   assert.match(page, /saveDeveloperGame\(developerGame\)/);
   assert.match(page, /ENTWICKLERGESTALT/);
 });
+
+
+test("approved cinematic start screen and gold navigation are present", () => {
+  const page = fs.readFileSync(path.join(root, "src", "app", "page.tsx"), "utf8");
+  const css = fs.readFileSync(path.join(root, "src", "app", "globals.css"), "utf8");
+  assert.match(page, /start-menu-brand/);
+  assert.match(page, /Das Königreich wartet/);
+  assert.match(page, /Entwicklermodus/);
+  assert.match(page, /map-marker-layer/);
+  assert.match(page, /map-marker-city/);
+  assert.match(page, /map-marker-forest/);
+  assert.match(css, /\.start-menu-content/);
+  assert.match(css, /\.main-navigation/);
+  assert.match(css, /\.map-marker-icon/);
+});

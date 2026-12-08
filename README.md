@@ -1,5 +1,9 @@
 # Arkanum
 
+## Aktuelle Version: 1.4.0
+
+Das visuelle Redesign übernimmt die freigegebenen cineastischen Vorlagen: Vollbild-Startmenü, Obsidian-/Antikgold-Oberflächen, klare Regionssymbole und eine unverzerrte Charakterdarstellung. Spiel- und Speicherlogik bleiben erhalten.
+
 Ein responsives, webbasiertes Fantasy-Rollenspiel im Königreich Artemis. Das erste Abenteuer beginnt in Aurelion.
 
 ## Arkanum 0.8 – erweiterter spielbarer Prototyp
