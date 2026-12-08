@@ -1,0 +1,252 @@
+import type { GameAction, GameLogEntry, GameState, LocationId, CombatState, InventoryItem } from "./types";
+import { ACTIONS, LOCATIONS, NPCS } from "./content";
+import { attributeModifier } from "./character";
+
+const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const roll = (sides = 20) => Math.floor(Math.random() * sides) + 1;
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+export function createNewGame(player: GameState["player"]): GameState {
+  return {
+    version: 1, player, locationId: "aurelion-grossmarkt", day: 1, hour: 8, minute: 0,
+    flags: [], questStatus: "not-started", combat: null,
+    logs: [{ id: makeId(), day: 1, hour: 8, minute: 0, text: "Dein Weg beginnt in Aurelion. Die Stadt ist voller Möglichkeiten, doch du bist noch niemandem etwas schuldig.", kind: "story" }],
+  };
+}
+
+function addLog(state: GameState, text: string, kind: GameLogEntry["kind"] = "story"): GameState {
+  const entry: GameLogEntry = { id: makeId(), day: state.day, hour: state.hour, minute: state.minute, text, kind };
+  return { ...state, logs: [...state.logs, entry].slice(-100) };
+}
+function advanceTime(state: GameState, minutes: number): GameState {
+  const total = state.hour * 60 + state.minute + minutes;
+  const dayOffset = Math.floor(total / 1440);
+  const withinDay = total % 1440;
+  return { ...state, day: state.day + dayOffset, hour: Math.floor(withinDay / 60), minute: withinDay % 60 };
+}
+function withLogAndTime(state: GameState, text: string, kind: GameLogEntry["kind"], minutes = 5): GameState {
+  return addLog(advanceTime(state, minutes), text, kind);
+}
+function grantExperience(input: GameState, amount: number): GameState {
+  let player = { ...input.player, xp: input.player.xp + amount };
+  let next = addLog({ ...input, player }, `Du erhältst ${amount} Erfahrungspunkte.`, "system");
+  while (player.xp >= player.level * 100) {
+    player = { ...player, level: player.level + 1, maxHp: player.maxHp + 4, hp: player.maxHp + 4, maxMana: player.maxMana + 2, mana: player.maxMana + 2 };
+    next = addLog({ ...next, player }, `Stufenaufstieg! Du erreichst Stufe ${player.level}. Deine maximalen Lebenspunkte steigen um 4 und dein maximales Mana um 2.`, "system");
+  }
+  return { ...next, player };
+}
+
+function enemyTurn(state: GameState, defended = false): GameState {
+  if (!state.combat) return state;
+  const armor = 10 + attributeModifier(state.player.attributes.dexterity) +
+    (state.player.inventory.find((i) => i.equipped && i.type === "armor")?.defenseBonus ?? 0);
+  const die = roll();
+  if (die === 20 || die + state.combat.attackBonus >= armor) {
+    const damage = Math.max(1, roll(state.combat.damageMax - state.combat.damageMin + 1) + state.combat.damageMin - 1 - (defended ? 2 : 0));
+    const hp = Math.max(0, state.player.hp - damage);
+    let next = addLog({ ...state, player: { ...state.player, hp } }, `Der Wegelagerer trifft${defended ? " trotz deiner Deckung" : ""} und verursacht ${damage} Schaden.`, "combat");
+    if (hp <= 0) {
+      next = { ...next, player: { ...next.player, hp: 1 }, combat: null, locationId: "aurelion-stadttor" };
+      next = addLog(next, "Deine Kräfte schwinden. Eine Patrouille findet dich später bewusstlos am Weg. Du kommst mit dem Schrecken davon und erwachst am Osttor mit 1 LP.", "system");
+    }
+    return next;
+  }
+  return addLog(state, "Der Säbel des Wegelagerers verfehlt dich knapp.", "combat");
+}
+
+function victory(state: GameState): GameState {
+  const foundGoods: InventoryItem = { id: "missing-goods", name: "Versiegelte Lieferkiste", description: "Die Kiste trägt das Zeichen der Aurelioner Händlergilde.", type: "quest", quantity: 1, weight: 4 };
+  const inventory = [...state.player.inventory];
+  if (!inventory.some((item) => item.id === foundGoods.id)) inventory.push(foundGoods);
+  let next: GameState = {
+    ...state,
+    player: { ...state.player, coins: state.player.coins + 12, inventory },
+    combat: null,
+    flags: [...new Set([...state.flags, "bandit-defeated", "goods-found"])],
+    locationId: "banditenlager",
+  };
+  next = addLog(next, "Der Wegelagerer gibt auf und flieht zwischen die Felsen. In einer Kiste findest du die vermisste Lieferung. Du erhältst 12 Münzen.", "combat");
+  return grantExperience(next, 60);
+}
+
+function playerAttack(state: GameState): GameState {
+  if (!state.combat) return state;
+  const { player, combat } = state;
+  const attribute = player.classOrigin === "Magier" ? "intelligence" :
+    player.classOrigin === "Schurke" || player.classOrigin === "Waldläufer" ? "dexterity" : "strength";
+  const weaponBonus = player.inventory.find((item) => item.equipped && item.type === "weapon")?.attackBonus ?? 0;
+  const modifier = attributeModifier(player.attributes[attribute]) + 2 + weaponBonus;
+  const die = roll();
+  const total = die + modifier;
+  if (die === 1 || (die !== 20 && total < combat.armorClass)) {
+    const next = addLog({ ...state, combat: { ...combat, round: combat.round + 1 } }, `Dein Angriff verfehlt (Wurf ${die} + ${modifier} = ${total} gegen RK ${combat.armorClass}).`, "combat");
+    return enemyTurn(next);
+  }
+  const weaponDamage = 4 + Math.max(0, attributeModifier(player.attributes[attribute]));
+  const damage = roll(weaponDamage) + (die === 20 ? roll(weaponDamage) : 0);
+  const hp = Math.max(0, combat.hp - damage);
+  let next = addLog({ ...state, combat: { ...combat, hp } }, `${die === 20 ? "Kritischer Treffer! " : "Treffer! "}Du verursachst ${damage} Schaden.`, "combat");
+  if (hp <= 0) return victory(next);
+  next = { ...next, combat: { ...next.combat!, round: combat.round + 1 } };
+  return enemyTurn(next);
+}
+
+function useConsumable(state: GameState, itemId: string): GameState {
+  const item = state.player.inventory.find((entry) => entry.id === itemId && entry.type === "consumable" && entry.quantity > 0);
+  if (!item || !item.heal) return addLog(state, "Diesen Gegenstand kannst du gerade nicht verwenden.", "system");
+  if (state.player.hp >= state.player.maxHp) return addLog(state, "Deine Lebenspunkte sind bereits vollständig.", "system");
+  const inventory = state.player.inventory.map((entry) => entry.id === itemId ? { ...entry, quantity: entry.quantity - 1 } : entry).filter((entry) => entry.quantity > 0);
+  const hp = clamp(state.player.hp + item.heal, 0, state.player.maxHp);
+  return addLog({ ...state, player: { ...state.player, hp, inventory } }, `Du verwendest ${item.name} und stellst ${hp - state.player.hp} LP wieder her.`, "system");
+}
+function usePotionInCombat(state: GameState): GameState {
+  const item = state.player.inventory.find((entry) => entry.type === "consumable" && entry.heal && entry.quantity > 0 && entry.heal >= 8);
+  if (!item) return addLog(state, "Du hast keinen Heiltrank mehr.", "system");
+  let next = useConsumable(state, item.id);
+  if (next.combat) next = enemyTurn(next);
+  return next;
+}
+
+function handleTalk(state: GameState, npcId: string): GameState {
+  const npc = NPCS.find((entry) => entry.id === npcId);
+  if (!npc || npc.locationId !== state.locationId) return addLog(state, "Diese Person ist gerade nicht hier.", "system");
+  let next = withLogAndTime(state, `${npc.name}: „${npc.greeting}“`, "story", 3);
+  if (npcId === "mara") {
+    if (next.flags.includes("goods-found") && next.questStatus === "active") {
+      const inventory = next.player.inventory.filter((item) => item.id !== "missing-goods");
+      next = { ...next, questStatus: "complete", player: { ...next.player, inventory, coins: next.player.coins + 40 }, flags: [...next.flags, "delivery-returned"] };
+      next = addLog(next, "Mara erkennt das Siegel auf der Kiste. „Ausgezeichnet. Du hast der Gilde einen großen Gefallen getan.“ Sie zahlt dir 40 Münzen. Quest abgeschlossen: Die verschwundene Lieferung.", "quest");
+      next = grantExperience(next, 80);
+    } else if (next.questStatus === "not-started") {
+      next = addLog(next, "Mara erzählt von einer Händlerlieferung, die auf dem Ostweg verschwunden ist. Sie bietet dir 40 Münzen für die Rückkehr der versiegelten Kiste. Sie rät dir, zuerst am Osttor nachzufragen.", "quest");
+    } else if (next.questStatus === "active") {
+      next = addLog(next, "Mara wartet auf Neuigkeiten. Der Ostweg und der alte Steinbruch könnten Hinweise bergen.", "quest");
+    }
+  }
+  if (npcId === "liva") {
+    next = { ...next, flags: [...new Set([...next.flags, "heard-road-rumor"])] };
+    next = addLog(next, "Liva senkt die Stimme: „Am alten Steinbruch treiben sich Bewaffnete herum. Ich sah Rauch zwischen den Felsen. Und auf dem Weg lagen zerbrochene Kisten.“", "quest");
+  }
+  if (npcId === "seren") next = addLog(next, "Seren berichtet, dass in den letzten Tagen mehrere Karren verspätet ankamen. Frische Spuren führen vom Waldweg in Richtung eines verlassenen Steinbruchs.", "story");
+  if (npcId === "orin") next = addLog(next, "Orin bietet dir an, überschüssige Waren später abzukaufen. Für heute hat er vor allem Reiseproviant und einfache Ausrüstung.", "story");
+  return next;
+}
+
+export function availableActions(state: GameState): GameAction[] {
+  if (state.combat) return [
+    { id: "attack", label: "Angreifen", description: "Führe einen Waffenangriff aus.", command: "attack", variant: "primary" },
+    { id: "defend", label: "Verteidigen", description: "Verringere den Schaden des nächsten Treffers.", command: "defend" },
+    { id: "potion", label: "Heiltrank trinken", description: "Stellt Lebenspunkte wieder her.", command: "potion", disabled: !state.player.inventory.some((item) => item.heal && item.heal >= 8 && item.quantity > 0) },
+    { id: "flee", label: "Fliehen", description: "Versuche, dich aus dem Kampf zu lösen.", command: "flee", variant: "danger" },
+  ];
+  let actions = [...ACTIONS[state.locationId]];
+  if (state.locationId === "banditenlager" && state.flags.includes("bandit-defeated")) {
+    actions = [
+      { id: "return", label: "Mit der Lieferung nach Aurelion zurückkehren", description: "Bringe die versiegelte Kiste zu Mara.", command: "travel:aurelion-gildenviertel", variant: "primary" },
+      { id: "camp-leave", label: "Zurück zum Waldpfad", command: "travel:waldpfad" },
+    ];
+  }
+  return actions;
+}
+
+export function performAction(input: GameState, command: string): GameState {
+  if (input.combat) {
+    if (command === "attack") return playerAttack(input);
+    if (command === "potion") return usePotionInCombat(input);
+    if (command === "defend") {
+      const next = addLog(input, "Du gehst in Deckung und hältst den Gegner im Blick.", "combat");
+      return enemyTurn({ ...next, combat: { ...input.combat, round: input.combat.round + 1 } }, true);
+    }
+    if (command === "flee") {
+      const die = roll() + attributeModifier(input.player.attributes.dexterity);
+      if (die >= 12) return addLog({ ...input, combat: null, locationId: "waldpfad" }, `Du findest eine Lücke und entkommst (Fluchtprobe ${die} gegen SG 12).`, "combat");
+      return enemyTurn(addLog(input, `Du findest keinen Fluchtweg (Fluchtprobe ${die} gegen SG 12).`, "combat"));
+    }
+    return resolveFreeText(input, command);
+  }
+  if (command.startsWith("travel:")) {
+    const destination = command.slice(7) as LocationId;
+    if (!(destination in LOCATIONS)) return addLog(input, "Dorthin führt von hier kein bekannter Weg.", "system");
+    if (destination === "banditenlager" && input.questStatus !== "active" && !input.flags.includes("heard-road-rumor")) {
+      return addLog(input, "Du kennst den Weg zum Steinbruch noch nicht. Sprich mit Reisenden oder nimm einen Auftrag der Gilde an.", "system");
+    }
+    const minutes = destination === "waldpfad" || destination === "banditenlager" ? 25 : 8;
+    return withLogAndTime({ ...input, locationId: destination }, `Du begibst dich zu ${LOCATIONS[destination].name}.`, "story", minutes);
+  }
+  if (command.startsWith("talk:")) return handleTalk(input, command.slice(5));
+  if (command.startsWith("buy:")) {
+    if (input.locationId !== "aurelion-grossmarkt") return addLog(input, "Hier gibt es keinen Händler, bei dem du das kaufen kannst.", "system");
+    const kind = command.slice(4);
+    const price = kind === "potion" ? 12 : kind === "bread" ? 3 : 0;
+    if (!price) return addLog(input, "Diese Ware ist nicht verfügbar.", "system");
+    if (input.player.coins < price) return addLog(input, `Du hast nicht genug Münzen. Die Ware kostet ${price} M.`, "system");
+    const item = kind === "potion"
+      ? { id: "healing-potion", name: "Heiltrank", description: "Stellt 8 Lebenspunkte wieder her.", type: "consumable" as const, weight: 0.5, heal: 8 }
+      : { id: "bread", name: "Reisebrot", description: "Ein einfaches Brot. Stellt 2 LP wieder her.", type: "consumable" as const, weight: 0.3, heal: 2 };
+    const existing = input.player.inventory.find((entry) => entry.id === item.id);
+    const quantity = kind === "bread" ? 2 : 1;
+    const inventory = existing
+      ? input.player.inventory.map((entry) => entry.id === item.id ? { ...entry, quantity: entry.quantity + quantity } : entry)
+      : [...input.player.inventory, { ...item, quantity }];
+    return withLogAndTime({ ...input, player: { ...input.player, coins: input.player.coins - price, inventory } }, `Du kaufst ${kind === "bread" ? "zwei Stück Reisebrot" : "einen Heiltrank"} für ${price} Münzen.`, "system", 2);
+  }
+  if (command.startsWith("use-item:")) return useConsumable(input, command.slice(9));
+  if (command === "quest-board") {
+    if (input.questStatus === "not-started") {
+      return withLogAndTime({ ...input, questStatus: "active", flags: [...new Set([...input.flags, "quest-delivery-active"])] }, "Quest angenommen: Die verschwundene Lieferung. Finde heraus, was mit dem Händlerkarren auf dem Ostweg geschehen ist, und bringe die versiegelte Kiste zu Mara zurück.", "quest", 4);
+    }
+    return addLog(input, input.questStatus === "complete" ? "Am Brett hängen neue Aufträge." : "Du hast den Auftrag zur verschwundenen Lieferung bereits angenommen.", "quest");
+  }
+  if (command === "tracks") {
+    const die = roll() + attributeModifier(input.player.attributes.wisdom);
+    const success = die >= 12;
+    let next = withLogAndTime(input, success ? `Du erkennst Schleifspuren und mehrere Stiefelabdrücke (Wahrnehmungsprobe ${die} gegen SG 12). Sie führen zum alten Steinbruch.` : `Du findest einige undeutliche Abdrücke, aber der Regen hat die meisten Spuren verwischt (Probe ${die} gegen SG 12).`, "check", 12);
+    if (success) next = { ...next, flags: [...new Set([...next.flags, "found-tracks"])] };
+    return next;
+  }
+  if (command === "start-combat") {
+    const enemy: CombatState = { enemyId: "road-bandit", enemyName: "Wegelagerer", description: "Ein nervöser Bandit mit rostigem Säbel versperrt dir den Weg.", hp: 18, maxHp: 18, armorClass: 12, attackBonus: 3, damageMin: 2, damageMax: 6, round: 1 };
+    return withLogAndTime({ ...input, combat: enemy }, "Ein Wegelagerer tritt aus dem Schatten. „Hier endet dein Spaziergang!“ Er hebt seinen Säbel.", "combat", 1);
+  }
+  if (command === "market") {
+    const die = roll() + attributeModifier(input.player.attributes.wisdom);
+    const success = die >= 12;
+    let next = withLogAndTime(input, success ? `Zwischen Gewürzen und Werkzeugen hörst du zwei Händler über eine verschwundene Kiste sprechen (Probe ${die} gegen SG 12).` : `Der Markt ist laut und unübersichtlich. Du entdeckst heute nichts Besonderes (Probe ${die} gegen SG 12).`, "check", 10);
+    if (success) next = { ...next, flags: [...new Set([...next.flags, "market-rumor"])] };
+    return next;
+  }
+  if (command === "rumor") {
+    return withLogAndTime({ ...input, flags: [...new Set([...input.flags, "heard-road-rumor"])] }, "Du hörst von einem verlassenen Steinbruch östlich der Stadt. Seit dort Rauch aufsteigt, meiden Fuhrleute den Weg.", "story", 15);
+  }
+  return resolveFreeText(input, command);
+}
+
+export function resolveFreeText(input: GameState, rawText: string): GameState {
+  const text = rawText.trim();
+  const lower = text.toLocaleLowerCase("de-DE");
+  if (!text) return input;
+  if (/hilfe|was kann ich|möglichkeiten/.test(lower)) {
+    return addLog(input, `Hier möglich: ${availableActions(input).map((a) => a.label).join(" · ")}. Beschreibe auch eigene Ideen; die aktuelle Version versteht bereits Reisen, Gespräche, Suchen, Ausruhen und einfache Erkundungsaktionen.`, "system");
+  }
+  if (/ruhe|ausruhen|rast|schlafen/.test(lower)) {
+    if (input.combat) return addLog(input, "Mitten im Kampf kannst du nicht rasten.", "system");
+    return withLogAndTime({ ...input, player: { ...input.player, hp: input.player.maxHp, mana: input.player.maxMana } }, "Du findest einen sicheren Platz und ruhst dich eine Weile aus. Deine Lebenspunkte und dein Mana sind wiederhergestellt.", "system", 60);
+  }
+  if (/mara|gildenmeisterin/.test(lower)) return handleTalk(input, "mara");
+  if (/orin|händler|haendler/.test(lower)) return handleTalk(input, "orin");
+  if (/liva|reisende/.test(lower)) return handleTalk(input, "liva");
+  if (/wache|seren/.test(lower)) return handleTalk(input, "seren");
+  if (/wald|ostweg|osttor/.test(lower) && input.locationId === "aurelion-grossmarkt") return performAction(input, "travel:aurelion-stadttor");
+  if (/gilde|auftrag/.test(lower) && input.locationId === "aurelion-grossmarkt") return performAction(input, "travel:aurelion-gildenviertel");
+  if (/schenke|taverne|kupfernen fuchs/.test(lower) && input.locationId === "aurelion-grossmarkt") return performAction(input, "travel:aurelion-schenke");
+  if (/spur|abdruck|untersuchen|suchen/.test(lower) && input.locationId === "waldpfad") return performAction(input, "tracks");
+  if (/angreifen|attack/.test(lower) && input.combat) return performAction(input, "attack");
+  if (/verteidigen|deckung/.test(lower) && input.combat) return performAction(input, "defend");
+  if (/fliehen|wegrennen/.test(lower) && input.combat) return performAction(input, "flee");
+  return addLog(input, `Du versuchst: „${text}“. In dieser frühen Version kann die Spielwelt freie Eingaben noch nicht vollständig wie ein KI-Spielleiter interpretieren. Nutze die Aktionsvorschläge oder formuliere eine unterstützte Handlung genauer.`, "system");
+}
+
+export function getLocationActions(state: GameState): GameAction[] {
+  return availableActions(state);
+}
