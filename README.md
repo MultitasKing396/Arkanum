@@ -44,8 +44,14 @@ Prüfungen: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`
 
 Der Workflow `Test and deploy Arkanum` baut die App und veröffentlicht sie über GitHub Pages. Beim ersten Einsatz muss unter **Repository → Settings → Pages → Build and deployment → Source** einmalig **GitHub Actions** ausgewählt sein. Falls ein Commit keinen automatischen Lauf auslöst, kann der Workflow unter [GitHub Actions](https://github.com/MultitasKing396/Arkanum/actions/workflows/arkanum.yml) über **Run workflow** auf dem Branch `main` gestartet werden.
 
-## Grenzen von 0.1
+## Aktueller Umfang und Grenzen (0.8)
 
-Der Prototyp ist ein lokales Singleplayer-Spiel. Spielstände liegen im Browser des jeweiligen Geräts und werden nicht synchronisiert. Die Engine läuft in dieser Version clientseitig und ist noch nicht serverseitig abgesichert. Freie Texteingaben werden über einfache Muster interpretiert. Ein externer KI-Spielleiter, KI-Bilder, Datenbankanbindung, Begleiter und umfangreiche Simulationen sind noch nicht aktiv.
+- Zwei rekrutierbare Begleiter mit Gruppenverwaltung, Erinnerungen, Beziehungen, Erfahrung, Training, eigener Ausrüstung und individuellen Kampffähigkeiten.
+- Regelbasierte NPC-Tagesroutinen, Erinnerungen und beziehungsabhängige Gesprächsreaktionen.
+- Tagesereignisse, Markttage und dynamische Preise; die Welt wird ereignisorientiert ausgewertet.
+- Ein lokaler Intent-Interpreter ordnet freie Eingaben bekannten Engine-Aktionen zu.
+- Das Spiel bleibt ein clientseitiges Singleplayer-Spiel mit localStorage und statischem GitHub-Pages-Deployment.
 
-KI darf später Erzählung und Vorschläge liefern. Würfe, Kampf, Inventar, Belohnungen und dauerhafte Zustandsänderungen müssen weiterhin von der Regel-Engine geprüft werden.
+**Noch nicht verbunden:** Ein externes generatives Sprachmodell, autonome NPC-Entscheidungen im Hintergrund, Cloud-Speicherung, Datenbanksynchronisierung und serverseitige Aktionsvalidierung. Dafür ist wegen des statischen Exports ein vertrauenswürdiger Backend-Dienst nötig. Es wird kein API-Schlüssel im Browser hinterlegt.
+
+KI-Vorschläge dürfen niemals direkt den kanonischen Spielstand ändern. Würfe, Kampf, Inventar, Belohnungen und dauerhafte Zustandsänderungen bleiben Aufgabe der Regel-Engine.
