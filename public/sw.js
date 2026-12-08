@@ -1,4 +1,4 @@
-const CACHE_NAME = "arkanum-shell-v3";
+const CACHE_NAME = "arkanum-shell-v4";
 const ROOT_URL = new URL("./", self.location.href).toString();
 
 self.addEventListener("install", (event) => {
