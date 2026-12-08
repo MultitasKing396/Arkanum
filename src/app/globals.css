@@ -384,3 +384,9 @@ h1,h2,h3,.scene-banner h1,.maker-heading h1{font-family:Georgia,"Times New Roman
 .talent-unlock small{display:block;color:#9a8f7e;font:.62rem system-ui,sans-serif}.talent-unlock .small-button{width:100%;margin-top:9px}
 .talent-ready{background:#39402a;color:#d4dfb8}
 @media(max-width:900px){.talent-path-grid{grid-template-columns:minmax(0,1fr)}.talent-path-card{padding:13px}.talent-path-skills{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+
+/* Neue Welt- und Kampfanzeigen */
+.world-event-banner{margin:14px 0 0;padding:12px 15px;border:1px solid #62543a;border-radius:10px;background:linear-gradient(135deg,#29291f,#1d241e);color:#e8ddc4}
+.world-event-banner strong{display:block;color:#d9bd7d;font:700 .68rem system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase}
+.world-event-banner p{margin:5px 0 0;color:#b9b29f;font:.78rem/1.5 system-ui,sans-serif}
+.combat-effects{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}

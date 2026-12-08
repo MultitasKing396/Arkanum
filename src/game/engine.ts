@@ -194,7 +194,12 @@ function handleTalk(state: GameState, npcId: string): GameState {
   const relation = Math.min(100, (state.npcRelations?.[npcId] ?? 0) + 1);
   const memory = `${npc.name} hat dich an Tag ${state.day} in ${state.locationId} getroffen.`;
   const socialState = { ...state, npcRelations: { ...(state.npcRelations ?? {}), [npcId]: relation }, npcMemories: { ...(state.npcMemories ?? {}), [npcId]: [...(state.npcMemories?.[npcId] ?? []), memory].slice(-10) } };
-  let next = withLogAndTime(socialState, `${npc.name}: „${npc.greeting}“${relation >= 3 ? " Sie scheint dich inzwischen wiederzuerkennen." : ""}`, "story", 3);
+  let greeting = npc.greeting;
+  if (npcId === "mara" && state.flags.includes("delivery-kept")) greeting = "Du hast die Lieferung damals verschwinden lassen. Ich vergesse so etwas nicht.";
+  if (npcId === "orin" && (state.factionReputation?.merchants ?? 0) >= 5) greeting = "Für einen verlässlichen Freund der Händlergilde habe ich immer einen guten Preis.";
+  if (npcId === "liva" && state.flags.includes("liva-brother-clue")) greeting = "Seit wir die Spur meines Bruders gefunden haben, sehe ich wieder Hoffnung.";
+  if (npcId === "elian" && state.flags.includes("academy-echo-complete")) greeting = "Die Akademie erinnert sich an deine Hilfe bei der Entschlüsselung des Echos.";
+  let next = withLogAndTime(socialState, `${npc.name}: „${greeting}“${relation >= 3 ? " Sie scheint dich inzwischen wiederzuerkennen." : ""}`, "story", 3);
   if (npcId === "mara") {
     if (next.flags.includes("goods-found") && next.questStatus === "active") {
       next = addLog(next, "Mara erkennt das Siegel. „Du hast die Lieferung gefunden. Wie wir damit umgehen, liegt nun bei dir.“ Du kannst die Kiste ehrlich zurückgeben oder sie anderweitig verwerten.", "quest");
@@ -209,6 +214,10 @@ function handleTalk(state: GameState, npcId: string): GameState {
     next = addLog(next, "Liva senkt die Stimme: „Am alten Steinbruch treiben sich Bewaffnete herum. Ich sah Rauch zwischen den Felsen. Und auf dem Weg lagen zerbrochene Kisten.“", "quest");
   }
   if (npcId === "seren") next = addLog(next, "Seren berichtet, dass in den letzten Tagen mehrere Karren verspätet ankamen. Frische Spuren führen vom Waldweg in Richtung eines verlassenen Steinbruchs.", "story");
+  if (npcId === "elian" && next.player.inventory.some((item) => item.id === "runensplitter" && item.quantity > 0) && !next.flags.includes("academy-echo-offered")) {
+    next = { ...next, flags: [...new Set([...next.flags, "academy-echo-offered"])], sideQuests: { ...(next.sideQuests ?? {}), "academy-echo": "active" } };
+    next = addLog(next, "Elian betrachtet den Runensplitter aufmerksam. „Das ist kein gewöhnlicher Bruch. In seinem Inneren steckt eine Erinnerung aus der Zeit vor Aurelion. Wenn du möchtest, können wir das Echo gemeinsam entschlüsseln.“ Eine verborgene Aufgabe wurde freigeschaltet.", "quest");
+  }
   if (npcId === "orin") next = addLog(next, "Orin bietet dir an, überschüssige Waren später abzukaufen. Für heute hat er vor allem Reiseproviant und einfache Ausrüstung.", "story");
   return next;
 }
@@ -235,7 +244,8 @@ export function availableActions(state: GameState): GameAction[] {
     return actions;
   }
   let actions = [...ACTIONS[state.locationId]];
-  if (state.locationId === "aurelion-gildenviertel" && state.questStatus === "active") {
+  if (state.locationId === "aurelion-akademie" && state.sideQuests?.["academy-echo"] === "active") actions.push({ id: "decode-echo", label: "Das Runenecho entschlüsseln", description: "Untersuche den Runensplitter gemeinsam mit Elian.", command: "quest:academy:decode", variant: "primary" });
+  if (state.locationId === "aurelion-gildenviertel" && state.questStatus === "active" && getNpcLocation("mara", state.hour) === state.locationId) {
     if (state.flags.includes("goods-found")) actions.push(
       { id: "delivery-return", label: "Lieferung ehrlich zurückgeben", description: "Erhalte die volle Belohnung und verbessere deinen Ruf.", command: "quest:delivery:return", variant: "primary" },
       { id: "delivery-keep", label: "Lieferung heimlich verkaufen", description: "Erhalte eine kleinere Sofortzahlung, riskierst aber deinen Ruf.", command: "quest:delivery:keep", variant: "danger" },
@@ -433,8 +443,18 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     command.startsWith("gather:") || command.startsWith("craft:") || command.startsWith("explore:") ||
     command.startsWith("ruins:") || command === "start-combat";
   if (input.combat && requiresCalm) return addLog(input, "Während eines Kampfes ist dafür keine Zeit.", "system");
+  if (command === "quest:academy:decode") {
+    if (input.locationId !== "aurelion-akademie" || input.sideQuests?.["academy-echo"] !== "active") return addLog(input, "Elian kann dir mit diesem Runenecho nur in der Akademie helfen.", "system");
+    if ((input.player.inventory.find((item) => item.id === "runensplitter")?.quantity ?? 0) < 1) return addLog(input, "Du brauchst einen Runensplitter, um das Echo zu entschlüsseln.", "system");
+    const result = roll() + attributeModifier(input.player.attributes.intelligence) + (skills.lore ?? 0) + (skills.arcana ?? 0);
+    if (result < 14) return withLogAndTime(input, `Die Erinnerung bleibt fragmentiert (Runenkunde ${result} gegen SG 14). Elian bittet dich, es später erneut zu versuchen.`, "check", 10);
+    const used = consumeMaterials(input, [{ id: "runensplitter", quantity: 1 }])!;
+    const reward = addStackItem(used, { id: "echo-crystal", name: "Kristallisiertes Echo", description: "Eine gespeicherte Erinnerung aus der Frühzeit Aurelions. Die Akademie zahlt für solche Funde.", type: "misc", quantity: 1, weight: 0.2, value: 65, rarity: "rare" });
+    const next = { ...reward, sideQuests: { ...(reward.sideQuests ?? {}), "academy-echo": "complete" as const }, flags: [...new Set([...reward.flags, "academy-echo-complete"])], factionReputation: { ...(reward.factionReputation ?? {}), academy: (reward.factionReputation?.academy ?? 0) + 3 } };
+    return grantExperience(addLog(next, `Das Echo fügt sich zu einer klaren Erinnerung (Probe ${result} gegen SG 14). Elian überreicht dir einen kristallisierten Erinnerungsrest. Die Akademie wird dich dafür in Ehren halten.`, "quest"), 50);
+  }
   if (command === "quest:delivery:return" || command === "quest:delivery:keep") {
-    if (input.locationId !== "aurelion-gildenviertel" || input.questStatus !== "active" || !input.flags.includes("goods-found")) return addLog(input, "Die gefundene Lieferung kannst du nur bei Mara im Gildenhaus übergeben oder verwerten.", "system");
+    if (input.locationId !== "aurelion-gildenviertel" || getNpcLocation("mara", input.hour) !== input.locationId || input.questStatus !== "active" || !input.flags.includes("goods-found")) return addLog(input, "Die gefundene Lieferung kannst du nur während Maras Dienstzeit bei ihr im Gildenhaus übergeben oder verwerten.", "system");
     const keep = command.endsWith(":keep");
     const inventory = input.player.inventory.filter((item) => item.id !== "missing-goods");
     const next = { ...input, questStatus: "complete" as const, player: { ...input.player, inventory, coins: input.player.coins + (keep ? 18 : 40) }, flags: [...new Set([...input.flags, keep ? "delivery-kept" : "delivery-returned"])], factionReputation: { ...(input.factionReputation ?? {}), adventurers: (input.factionReputation?.adventurers ?? 0) + (keep ? -3 : 2), merchants: (input.factionReputation?.merchants ?? 0) + (keep ? -5 : 2) } };
@@ -442,7 +462,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     return grantExperience(resolved, keep ? 35 : 80);
   }
   if (command === "quest:delivery:confess") {
-    if (input.locationId !== "aurelion-gildenviertel" || input.questStatus !== "active" || input.flags.includes("goods-found")) return addLog(input, "Dieser Auftrag kann hier nicht abgebrochen werden.", "system");
+    if (input.locationId !== "aurelion-gildenviertel" || getNpcLocation("mara", input.hour) !== input.locationId || input.questStatus !== "active" || input.flags.includes("goods-found")) return addLog(input, "Mara nimmt den Auftrag nur während ihrer Dienstzeit im Gildenhaus zurück.", "system");
     return addLog({ ...input, questStatus: "complete", flags: [...new Set([...input.flags, "delivery-confessed"])], factionReputation: { ...(input.factionReputation ?? {}), adventurers: (input.factionReputation?.adventurers ?? 0) - 1 } }, "Du gestehst Mara, dass du die Lieferung nicht finden konntest. Sie nimmt den Auftrag zurück, wird dir aber vorerst weniger vertrauen.", "quest");
   }
   if (command === "companion:train:liva") {
