@@ -27,7 +27,7 @@ npm install
 npm run dev
 ```
 
-Danach http://localhost:3000 öffnen.
+Danach http://localhost:3000 öffnen. Die veröffentlichte Testversion wird nach erfolgreichem GitHub-Pages-Build unter https://multitasking396.github.io/Arkanum/ erreichbar sein.
 
 Prüfungen: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
