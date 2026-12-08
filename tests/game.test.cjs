@@ -326,7 +326,7 @@ test("Schwierigkeitsgrade verändern gegnerische Trefferchance und Schaden", () 
         hp: 100,
         inventory: [...state.player.inventory.filter((item) => item.type !== "armor"), {
           id: "test-armor", name: "Testpanzer", description: "Test", type: "armor",
-          quantity: 1, weight: 5, defenseBonus: 8, equipped: true,
+          quantity: 1, weight: 5, defenseBonus: 6, equipped: true,
         }],
       },
       combat: {
