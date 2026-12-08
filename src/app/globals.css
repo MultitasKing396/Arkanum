@@ -463,3 +463,48 @@ h1,h2,h3,.scene-banner h1,.maker-heading h1{font-family:Georgia,"Times New Roman
  .immersive-game,.immersive-scene-art{animation:none}
  .immersive-actions .game-action,.main-nav-item{transition:none}
 }
+
+
+/* Arkanum 1.0 — premium portrait framing and NPC-bound trade */
+.npc-avatar{width:58px;height:68px;overflow:hidden;border:1px solid #9a7a49;border-radius:11px;background:#211d18;box-shadow:0 5px 16px #0007}
+.npc-avatar img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 25%}
+.dialogue-portrait{overflow:hidden;border:1px solid #9c7d4a;border-radius:13px;background:#171512;box-shadow:0 12px 30px #0008}
+.dialogue-portrait img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 24%;filter:saturate(.94) contrast(1.04)}
+.dialogue-actions{flex-wrap:wrap}
+.trade-open-button{border-color:#b89552!important;background:linear-gradient(135deg,#604923,#302317)!important}
+.trade-backdrop{z-index:80;align-items:center;padding:16px;backdrop-filter:blur(8px)}
+.trade-modal{position:relative;width:min(760px,100%);max-height:min(90dvh,900px);overflow:auto;padding:clamp(16px,3vw,26px);border:1px solid #9a7a49;border-radius:18px;background:radial-gradient(ellipse at 85% 0%,#51402a55,transparent 42%),linear-gradient(145deg,#242019,#151412 75%);box-shadow:0 28px 90px #000c;color:#eee2cc;animation:trade-arrive .24s ease both}
+.trade-modal-header{position:relative;display:flex;align-items:center;gap:15px;min-height:110px;padding:4px 46px 16px 0;border-bottom:1px solid #5b4931}
+.trade-modal-header h2{margin:5px 0;color:#f0d7a4;font:500 clamp(1.65rem,5vw,2.25rem)/1.1 Georgia,serif}
+.trade-modal-header p{margin:0;color:#b9ad99;font:.78rem/1.5 system-ui,sans-serif}
+.trade-merchant-portrait{flex:none;width:86px;height:102px;overflow:hidden;border:1px solid #967747;border-radius:10px}
+.trade-merchant-portrait img{width:100%;height:100%;object-fit:cover}
+.trade-modal-header .dialogue-close{top:0;right:0}
+.trade-wallet{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0;padding:12px 14px;border:1px solid #665234;border-radius:10px;background:linear-gradient(100deg,#382d1d,#211c16)}
+.trade-wallet span{color:#c1b18f;font:.68rem system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.trade-wallet strong{color:#f3d48f;font:600 1.1rem Georgia,serif}
+.trade-section-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:20px 0 10px}
+.trade-section-title h3{margin:0;color:#e8d2a4;font:500 1.2rem Georgia,serif}
+.trade-section-title>span{color:#9e927e;font:.62rem system-ui,sans-serif}
+.trade-stock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.trade-stock-card{display:flex;gap:11px;min-width:0;padding:11px;border:1px solid #51432f;border-radius:11px;background:linear-gradient(140deg,#2b261e,#1b1916)}
+.trade-stock-art{display:grid;place-items:center;flex:none;width:55px;height:64px;border:1px solid #675338;border-radius:8px;background:radial-gradient(circle,#65502b55,transparent 70%)}
+.trade-stock-art svg{width:43px;height:43px;color:#d4b77a}
+.trade-stock-copy{flex:1;min-width:0}
+.trade-stock-copy>span{display:block;color:#a38b5c;font:700 .53rem system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.trade-stock-copy>strong{display:block;margin:4px 0;color:#f0e2c9;font:500 .94rem Georgia,serif}
+.trade-stock-copy p{margin:0;color:#a99f90;font:.66rem/1.45 system-ui,sans-serif}
+.trade-stock-buy{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:9px}
+.trade-stock-buy b{color:#e6c782;font:.78rem system-ui,sans-serif}
+.trade-stock-buy .small-button{padding:7px 10px}
+.trade-sell-list{display:grid;gap:7px}
+.trade-sell-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #433a2d;border-radius:9px;background:#1c1a17}
+.trade-sell-row>div{min-width:0}
+.trade-sell-row strong,.trade-sell-row small{display:block}
+.trade-sell-row strong{color:#e9dfcf;font:.8rem system-ui,sans-serif}
+.trade-sell-row small{margin-top:4px;color:#9e9587;font:.65rem/1.4 system-ui,sans-serif}
+.trade-sell-row .small-button{flex:none}
+.trade-footnote{margin:16px 0 0;padding-top:12px;border-top:1px solid #40382d;color:#928878;font:.64rem/1.5 system-ui,sans-serif}
+@keyframes trade-arrive{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:560px){.trade-backdrop{align-items:flex-end;padding:7px}.trade-modal{max-height:92dvh;border-radius:17px 17px 12px 12px;padding:15px}.trade-stock-grid{grid-template-columns:minmax(0,1fr)}.trade-stock-card{padding:10px}.trade-merchant-portrait{width:68px;height:82px}.trade-sell-row{align-items:flex-start;flex-direction:column}.trade-sell-row .small-button{width:100%}}
+@media(prefers-reduced-motion:reduce){.trade-modal{animation:none}}

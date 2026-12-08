@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" role="img" aria-labelledby="title"><title id="title">Seren Vahl</title><defs>
+<linearGradient id="bg" x2=".8" y2="1"><stop stop-color="#49505a"/><stop offset=".5" stop-color="#22262d"/><stop offset="1" stop-color="#111316"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#d1b16d" stop-opacity=".48"/><stop offset="1" stop-color="#d1b16d" stop-opacity="0"/></radialGradient>
+<linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f0c9a7"/><stop offset=".48" stop-color="#bc896d"/><stop offset="1" stop-color="#825b4d"/></linearGradient>
+<linearGradient id="hair" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#302821" stop-opacity=".7"/><stop offset=".55" stop-color="#302821"/><stop offset="1" stop-color="#171619"/></linearGradient>
+<linearGradient id="cloth" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#40505c" stop-opacity=".8"/><stop offset=".55" stop-color="#40505c"/><stop offset="1" stop-color="#14191c"/></linearGradient>
+<linearGradient id="metal" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f0d69b"/><stop offset=".4" stop-color="#a7b3b8"/><stop offset="1" stop-color="#51402c"/></linearGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .35 0 0 0 .1 0"/><feBlend in="SourceGraphic" mode="soft-light"/></filter>
+<filter id="shadow"><feGaussianBlur stdDeviation="16"/></filter><clipPath id="frame"><rect x="22" y="22" width="596" height="756" rx="22"/></clipPath></defs>
+<g clip-path="url(#frame)"><rect width="640" height="800" fill="url(#bg)"/><circle cx="320" cy="290" r="290" fill="url(#halo)"/>
+<path d="M0 580 Q120 420 230 485 Q350 390 640 570V800H0Z" fill="#0b0d10" opacity=".55"/>
+<g fill="#d1b16d" opacity=".18"><circle cx="95" cy="175" r="3"/><circle cx="540" cy="210" r="4"/><circle cx="490" cy="410" r="2"/><circle cx="135" cy="440" r="2"/></g>
+<ellipse cx="320" cy="760" rx="260" ry="55" fill="#000" opacity=".5" filter="url(#shadow)"/>
+<path d="M75 830 Q88 640 205 580 Q250 555 320 555 Q390 555 435 580 Q552 640 565 830Z" fill="url(#cloth)" stroke="#17191c" stroke-width="12"/>
+<path d="M175 655 Q230 590 320 590 Q410 590 465 655 L430 820H210Z" fill="#a7b3b8" opacity=".24"/>
+<path d="M225 590 L270 640 L320 700 L370 640 L415 590" fill="none" stroke="url(#metal)" stroke-width="12"/>
+<path d="M250 575 Q320 615 390 575 L410 690 Q320 755 230 690Z" fill="url(#cloth)" stroke="#a7b3b8" stroke-width="5"/>
+<path d="M285 490h70v115q-35 42-70 0Z" fill="url(#skin)"/>
+<path d="M175 285 Q175 180 320 160 Q465 180 465 285 L445 450 Q420 550 320 565 Q220 550 195 450Z" fill="url(#skin)" stroke="#3b2b27" stroke-width="9"/>
+<path d="M160 300 Q145 110 315 90 Q475 100 485 295 L450 405 Q425 270 395 245 Q290 210 200 285Z" fill="url(#hair)" stroke="#171619" stroke-width="12" stroke-linejoin="round"/>
+<path d="M190 270 Q220 160 300 130M220 245 Q270 145 350 135M400 175 Q460 235 455 335M180 345 Q170 435 200 500" fill="none" stroke="#d1b16d" stroke-opacity=".22" stroke-width="12" stroke-linecap="round"/>
+<path d="M210 325 Q250 300 282 323M355 323 Q390 300 430 325" fill="none" stroke="#51352e" stroke-width="12" stroke-linecap="round"/>
+<path d="M218 350 Q248 332 278 350 Q250 372 218 350ZM360 350 Q390 332 420 350 Q390 372 360 350Z" fill="#f1dfca" stroke="#533a31" stroke-width="5"/>
+<ellipse cx="250" cy="350" rx="9" ry="11" fill="#3c4848"/><ellipse cx="390" cy="350" rx="9" ry="11" fill="#3c4848"/><circle cx="253" cy="346" r="3.5" fill="#fff"/><circle cx="393" cy="346" r="3.5" fill="#fff"/>
+<path d="M320 350 Q300 395 312 410 Q325 420 338 408" fill="none" stroke="#885d4d" stroke-width="8" stroke-linecap="round"/>
+<path d="M280 455 Q320 470 360 455" fill="none" stroke="#75483f" stroke-width="8" stroke-linecap="round"/>
+<path d="M270 463 Q320 488 370 463" fill="none" stroke="#f0c4a4" stroke-opacity=".45" stroke-width="5"/>
+<path d="M205 295 Q220 250 270 245M370 245 Q420 255 440 300" fill="none" stroke="#302821" stroke-width="17" stroke-linecap="round"/>
+<path d="M240 390 Q260 402 278 392M360 392 Q382 402 400 390" fill="none" stroke="#fff0d6" stroke-opacity=".24" stroke-width="5"/>
+<path d="M180 600 Q210 580 245 590M395 590 Q430 580 460 600" fill="none" stroke="url(#metal)" stroke-width="8"/>
+<path d="M210 675 Q320 715 430 675" fill="none" stroke="#d1b16d" stroke-opacity=".45" stroke-width="4"/>
+<path d="M320 635 l-22 26 22 29 22-29Z" fill="url(#metal)" stroke="#33271d" stroke-width="4"/>
+<path d="M75 70h85M75 70v85M565 70h-85M565 70v85M75 730h85M75 730v-85M565 730h-85M565 730v-85" fill="none" stroke="#d1b16d" stroke-opacity=".8" stroke-width="3"/>
+<rect width="640" height="800" filter="url(#grain)" opacity=".16"/></g><rect x="22" y="22" width="596" height="756" rx="22" fill="none" stroke="#d1b16d" stroke-opacity=".75" stroke-width="3"/></svg>

@@ -54,6 +54,8 @@ export interface GameState {
   factionReputation?: Record<string, number>; joinedFactions?: string[];
   professions?: Record<string, number>; discoveredLocations?: LocationId[];
   sideQuests?: Record<string, QuestStatus>;
+  /** NPC-gebundene Handelssitzung. */
+  tradeSessionNpcId?: string | null;
   npcRelations?: Record<string, number>;
   npcMemories?: Record<string, string[]>;
 }

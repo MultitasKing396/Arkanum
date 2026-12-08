@@ -168,7 +168,7 @@ function sellItem(state: GameState, itemId: string): GameState {
   if (state.combat) return addLog(state, "Während eines Kampfes kannst du nichts verkaufen.", "system");
   const item = state.player.inventory.find((entry) => entry.id === itemId && entry.quantity > 0);
   if (!item || item.type === "quest" || item.equipped) return addLog(state, "Diesen Gegenstand kannst du hier nicht verkaufen. Questgegenstände und ausgerüstete Dinge bleiben bei dir.", "system");
-  if (state.locationId !== "aurelion-grossmarkt") return addLog(state, "Verkaufen kannst du deine Waren nur bei Orin auf dem Großmarkt.", "system");
+  if (state.tradeSessionNpcId!=="orin" || state.locationId!=="aurelion-grossmarkt" || getNpcLocation("orin",state.hour)!==state.locationId) return addLog({...state,tradeSessionNpcId:null},"Verkaufen kannst du nur während eines geöffneten Handelsgesprächs mit Orin.","system");
   const unitValue = Math.max(1, Math.floor(getMarketPrice(state, item.id, item.value ?? 4) / 2));
   const inventory = item.quantity > 1
     ? state.player.inventory.map((entry) => entry.id === itemId ? { ...entry, quantity: entry.quantity - 1 } : entry)
@@ -231,7 +231,10 @@ function handleTalk(state: GameState, npcId: string): GameState {
     next = { ...next, flags: [...new Set([...next.flags, "academy-echo-offered"])], sideQuests: { ...(next.sideQuests ?? {}), "academy-echo": "active" } };
     next = addLog(next, "Elian betrachtet den Runensplitter aufmerksam. „Das ist kein gewöhnlicher Bruch. In seinem Inneren steckt eine Erinnerung aus der Zeit vor Aurelion. Wenn du möchtest, können wir das Echo gemeinsam entschlüsseln.“ Eine verborgene Aufgabe wurde freigeschaltet.", "quest");
   }
-  if (npcId === "orin") next = addLog(next, "Orin bietet dir an, überschüssige Waren später abzukaufen. Für heute hat er vor allem Reiseproviant und einfache Ausrüstung.", "story");
+  if (npcId === "orin") {
+    next = { ...next, flags: [...new Set([...next.flags, "orin-spoken"])] };
+    next = addLog(next, "Orin mustert dich kurz und nickt. „Gut, dass wir uns erst einmal vorgestellt haben. Wenn du etwas brauchst oder überschüssige Ware loswerden willst, sieh dir mein Angebot an.“", "story");
+  }
   return next;
 }
 
@@ -365,11 +368,17 @@ function performBaseAction(input: GameState, command: string): GameState {
       return addLog(input, "Du kennst den Weg zum Steinbruch noch nicht. Sprich mit Reisenden oder nimm einen Auftrag der Gilde an.", "system");
     }
     const minutes = destination === "waldpfad" || destination === "banditenlager" ? 25 : 8;
-    return withLogAndTime({ ...input, locationId: destination }, `Du begibst dich zu ${LOCATIONS[destination].name}.`, "story", minutes);
+    return withLogAndTime({ ...input, locationId: destination, tradeSessionNpcId: null }, `Du begibst dich zu ${LOCATIONS[destination].name}.`, "story", minutes);
   }
   if (command.startsWith("talk:")) return handleTalk(input, command.slice(5));
+  if (command==="trade:orin") {
+    if (input.locationId!=="aurelion-grossmarkt" || getNpcLocation("orin",input.hour)!==input.locationId) return addLog(input,"Orin ist gerade nicht an seinem Stand. Du kannst nur handeln, wenn er tatsächlich anwesend ist.","system");
+    if (!input.flags.includes("orin-spoken")) return addLog(input,"Orin möchte dich erst kennenlernen, bevor er seine Waren auslegt. Beginne ein Gespräch mit ihm.","system");
+    return {...input,tradeSessionNpcId:"orin"};
+  }
+  if (command==="trade:close") return {...input,tradeSessionNpcId:null};
   if (command.startsWith("buy:")) {
-    if (input.locationId !== "aurelion-grossmarkt") return addLog(input, "Hier gibt es keinen Händler, bei dem du das kaufen kannst.", "system");
+    if (input.tradeSessionNpcId!=="orin" || input.locationId!=="aurelion-grossmarkt" || getNpcLocation("orin",input.hour)!==input.locationId) return addLog({...input,tradeSessionNpcId:null},"Der Handel ist nicht geöffnet. Sprich mit Orin und wähle anschließend „Mit Orin handeln“.","system");
     const stock = {
       potion: { price: 12, item: { id: "healing-potion", name: "Heiltrank", description: "Stellt 8 Lebenspunkte wieder her.", type: "consumable" as const, weight: 0.5, value: 8, heal: 8 }, quantity: 1 },
       bread: { price: 3, item: { id: "bread", name: "Reisebrot", description: "Ein einfaches Brot. Stellt 2 LP wieder her.", type: "consumable" as const, weight: 0.3, value: 2, heal: 2 }, quantity: 2 },

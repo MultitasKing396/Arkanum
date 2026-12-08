@@ -126,6 +126,8 @@ test("Großmarkt verkauft Ausrüstung und verhindert den Verkauf ausgerüsteter 
   state = { ...state, player: { ...state.player, inventory: [...state.player.inventory,
     { id: "old-sword", name: "Altes Schwert", description: "Test", type: "weapon", quantity: 1, weight: 2, value: 20 },
   ] } };
+  state = performAction(state, "talk:orin");
+  state = performAction(state, "trade:orin");
   const rejected = performAction(state, "sell:starter-weapon");
   assert.equal(rejected.player.coins, state.player.coins);
   state = performAction(state, "sell:old-sword");
@@ -136,6 +138,8 @@ test("Großmarkt verkauft Ausrüstung und verhindert den Verkauf ausgerüsteter 
 test("Stahlschwert und Lederharnisch können beim Händler gekauft und ausgerüstet werden", () => {
   let state = createNewGame(createRogue());
   state = { ...state, player: { ...state.player, coins: 100 } };
+  state = performAction(state, "talk:orin");
+  state = performAction(state, "trade:orin");
   state = performAction(state, "buy:iron-sword");
   assert.equal(state.player.coins, 64);
   assert.ok(state.player.inventory.some((item) => item.id === "iron-sword"));
@@ -265,6 +269,8 @@ test("Der Runenwächter gibt bei einem Sieg ohne Liva keine Banditenquest-Belohn
 test("Handel: Heiltrank und Reisebrot können gekauft werden", () => {
   let state = createNewGame(createRogue());
   state = { ...state, player: { ...state.player, coins: 20 } };
+  state = performAction(state, "talk:orin");
+  state = performAction(state, "trade:orin");
   state = performAction(state, "buy:potion");
   assert.equal(state.player.coins, 8);
   assert.equal(state.player.inventory.find((item) => item.id === "healing-potion").quantity, 2);
@@ -279,7 +285,9 @@ test("Handel: Kauf wird außerhalb des Großmarkts verweigert und bei zu wenig M
   const away = performAction(state, "buy:iron-sword");
   assert.equal(away.player.coins, 100);
   assert.ok(!away.player.inventory.some((item) => item.id === "iron-sword"));
-  state = { ...state, locationId: "aurelion-grossmarkt", player: { ...state.player, coins: 5 } };
+  state = { ...state, locationId: "aurelion-grossmarkt", hour: 12, player: { ...state.player, coins: 5 } };
+  state = performAction(state, "talk:orin");
+  state = performAction(state, "trade:orin");
   const poor = performAction(state, "buy:iron-sword");
   assert.equal(poor.player.coins, 5);
   assert.ok(!poor.player.inventory.some((item) => item.id === "iron-sword"));
@@ -413,7 +421,7 @@ test("NPC-Gespräche speichern Begegnungen und erhöhen die Beziehung",()=>{
 });
 test("Der dynamische Markttagspreis wird beim Kauf tatsächlich abgezogen",()=>{
  let state=createNewGame(createRogue());state={...state,day:6,hour:12,player:{...state.player,coins:100}};
- state=performAction(state,"buy:iron-sword");assert.equal(state.player.coins,68);assert.ok(state.player.inventory.some((item)=>item.id==="iron-sword"));
+ state=performAction(state,"talk:orin");state=performAction(state,"trade:orin");state=performAction(state,"buy:iron-sword");assert.equal(state.player.coins,68);assert.ok(state.player.inventory.some((item)=>item.id==="iron-sword"));
 });
 
 
@@ -456,4 +464,20 @@ test("Begleiter können außerhalb ihrer Anwesenheitszeiten nicht rekrutiert wer
  let state=createNewGame(createRogue());state={...state,locationId:"aurelion-schenke",hour:15,flags:["liva-met","kael-met"]};
  state=performAction(state,"recruit:liva");assert.equal(state.companions.length,0);
  state=performAction(state,"recruit:kael");assert.equal(state.companions.length,0);
+});
+
+
+test("Handel ist an Orins Gespräch, Anwesenheit und offene Sitzung gebunden",()=>{
+ let state=createNewGame(createRogue());state={...state,player:{...state.player,coins:100}};
+ const beforeTalk=performAction(state,"trade:orin");assert.equal(beforeTalk.tradeSessionNpcId,undefined);assert.equal(beforeTalk.player.coins,100);
+ const directBuy=performAction(state,"buy:iron-sword");assert.equal(directBuy.player.coins,100);assert.ok(!directBuy.player.inventory.some((item)=>item.id==="iron-sword"));
+ state=performAction(state,"talk:orin");assert.ok(state.flags.includes("orin-spoken"));
+ state=performAction(state,"trade:orin");assert.equal(state.tradeSessionNpcId,"orin");
+ state=performAction(state,"trade:close");assert.equal(state.tradeSessionNpcId,null);
+ const closedBuy=performAction(state,"buy:iron-sword");assert.equal(closedBuy.player.coins,100);
+});
+test("Orins Handel schließt, wenn er nicht mehr am Markt anwesend ist",()=>{
+ let state=createNewGame(createRogue());state=performAction(state,"talk:orin");state=performAction(state,"trade:orin");
+ state={...state,hour:20};const result=performAction(state,"buy:bread");
+ assert.equal(result.tradeSessionNpcId,null);assert.ok(!result.player.inventory.some((item)=>item.id==="bread"));
 });
