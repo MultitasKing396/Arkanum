@@ -45,3 +45,9 @@ Stand: 2026-12-08
 - Der bestehende JSON-Export/Import und der separate Entwicklerspielstand bleiben erhalten.
 - Schwierigkeitswahl: Einfach, Normal, Schwer und Legendär. Sie verändert gegnerische Trefferchance und Schaden. Legacy-Saves ohne Feld werden auf Normal migriert.
 - Die dynamische Musik und ein vollständiger Sound-Player benötigen noch passende Audioassets; aktuell ist keine Musik-Wiedergabe integriert.
+
+
+## Feinschliff
+- Talentübersicht visuell in die drei gewählten Pfade Klinge, Heilkunst und Arkanes gegliedert; die vorhandenen drei Talente bleiben die einzigen freischaltbaren Talente.
+- Soundrichtung und Szenenwechsel sind dokumentiert, aber keine Musik-/Audioassets oder Wiedergabe-Steuerung sind im Prototyp enthalten.
+- iPhone-Detailansicht im Inventar folgt jetzt der aktiven Filterkategorie.
