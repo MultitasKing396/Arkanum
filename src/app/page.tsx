@@ -303,7 +303,7 @@ export default function Home() {
 
   if (showStartMenu) return <main className="app-shell start-shell">
     <section className="start-menu">
-      <div className="start-menu-backdrop" aria-hidden="true"><img src="./art/aurelion-dusk.svg" alt=""/></div>
+      <div className="start-menu-backdrop" aria-hidden="true"><img src="./art/scene-market.svg" alt=""/></div>
       <div className="start-menu-vignette" aria-hidden="true"/>
       <div className="start-menu-content">
         <div className="start-menu-brand">
