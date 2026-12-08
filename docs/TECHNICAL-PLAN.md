@@ -15,7 +15,7 @@ Ein erzählerisches, reaktives Fantasy-Rollenspiel als mobile-first Web-App. Die
 | Bereich | Verantwortung | Stand |
 |---|---|---|
 | Web-Client | Darstellung, Charakterbau, Eingabe, Journal | 0.8 vorhanden |
-| Regel-Engine | Proben, Kampf, Ressourcen, Belohnungen | 0.1 Basis vorhanden |
+| Regel-Engine | Proben, Kampf, Ressourcen, Belohnungen | 0.8 erweitert |
 | Spielzustand | Ort, Zeit, Flags, Queststatus, Inventar | 0.1 vorhanden |
 | Save-System | lokale Persistenz im Browser | 0.1 vorhanden |
 | Intent-Interpreter | sichere Zuordnung freier Texte zu bekannten Aktionen | 0.8 regelbasierter Offline-Interpreter |
