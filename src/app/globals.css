@@ -653,3 +653,16 @@ h1,h2,h3,.scene-banner h1,.maker-heading h1{font-family:Georgia,"Times New Roman
     transition: none;
   }
 }
+
+/* Arkanum 1.2 – detail presentation for atlas and player character */
+.illustrated-map{isolation:isolate;border-color:#9b8050;background:#b9a078;box-shadow:0 16px 38px #0007,inset 0 0 0 5px #17140f,inset 0 0 0 7px #c5a66c}
+.illustrated-map img{width:100%;height:auto;max-height:none;aspect-ratio:16/10;object-fit:cover;display:block;filter:saturate(.91) contrast(1.04)}
+.illustrated-map:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#100d0b12 55%,#100d0b80);box-shadow:inset 0 0 65px #241a0d66}
+.map-overlay-title{z-index:1;left:clamp(10px,2vw,22px);bottom:clamp(10px,2vw,22px);padding:11px 15px;border-color:#c4a66c88;box-shadow:0 8px 24px #0008}
+.map-level-tabs{flex-wrap:wrap}
+.character-art-panel{min-height:440px;background:radial-gradient(ellipse at 50% 30%,#87704a 0,#3b3024 42%,#171512 78%);box-shadow:inset 0 0 55px #0008}
+.character-art-panel:before{content:"";position:absolute;inset:12px;z-index:1;pointer-events:none;border:1px solid #c5a36b55;border-radius:9px}
+.character-art-panel .hero-illustration{position:relative;z-index:0;display:block;width:100%;height:100%;min-height:440px;object-fit:contain;filter:drop-shadow(0 18px 22px #000b)}
+.creator-hero-art{height:clamp(240px,38vw,390px);background:#191714}
+.creator-hero-art .hero-illustration{display:block;width:100%;height:100%;object-fit:contain;object-position:center 36%;filter:drop-shadow(0 12px 24px #000b)}
+@media(max-width:720px){.character-showcase{grid-template-columns:1fr}.character-art-panel,.character-art-panel .hero-illustration{min-height:390px}.character-art-panel{max-height:510px}.creator-hero-art{height:300px}.illustrated-map img{aspect-ratio:4/3}.map-overlay-title strong{font-size:.92rem}}

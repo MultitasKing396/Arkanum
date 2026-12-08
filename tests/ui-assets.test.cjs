@@ -31,3 +31,20 @@ test("portrait sprite geometry is defined once and focus remains visible", () =>
   assert.match(css, /\.dialogue-portrait\.portrait-sprite[^}]*aspect-ratio:\s*4\s*\/\s*5/s);
   assert.match(css, /:focus-visible/);
 });
+
+test("world map has detailed atlas artwork and separate region maps", () => {
+  const map = fs.readFileSync(path.join(root, "public", "art", "kingdom-map.svg"), "utf8");
+  const city = fs.readFileSync(path.join(root, "public", "art", "aurelion-district-map.svg"), "utf8");
+  const forest = fs.readFileSync(path.join(root, "public", "art", "eastern-wilds-map.svg"), "utf8");
+  assert.match(map, /AURELION/);
+  assert.match(map, /KÖNIGREICH ARTEMIS/);
+  assert.match(city, /MARKTPLATZ/);
+  assert.match(forest, /VERSUNKENE RUINEN/);
+});
+test("player character illustration adapts to race, class and equipment", () => {
+  const page = fs.readFileSync(path.join(root, "src", "app", "page.tsx"), "utf8");
+  assert.match(page, /function CharacterIllustration/);
+  assert.match(page, /race=\{player\.race\} classOrigin=\{player\.classOrigin\}/);
+  assert.match(page, /weapon=\{equippedWeapon\?\.name\} armor=\{equippedArmor\?\.name\}/);
+  assert.match(page, /race=\{race\} classOrigin=\{classOrigin\}/);
+});

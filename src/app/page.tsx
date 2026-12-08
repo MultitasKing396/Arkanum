@@ -71,6 +71,49 @@ function portraitStyle(id: string) {
   };
 }
 
+
+function CharacterIllustration({ race, classOrigin, weapon, armor }: { race: Race; classOrigin: ClassOrigin; weapon?: string; armor?: string }) {
+  const skin = race === "Ork" ? "#78916a" : race === "Zwerg" ? "#c58d68" : race === "Elf" ? "#e1c49c" : "#c99b79";
+  const hair = race === "Elf" ? "#b9c9b0" : race === "Zwerg" ? "#a65b38" : race === "Ork" ? "#25251f" : "#493329";
+  const cloth = classOrigin === "Magier" ? "#344b72" : classOrigin === "Kleriker" ? "#9a8256" : classOrigin === "Schurke" ? "#34483e" : classOrigin === "Waldläufer" ? "#526044" : classOrigin === "Barde" ? "#713f43" : "#55504a";
+  const isCaster = classOrigin === "Magier" || classOrigin === "Kleriker" || classOrigin === "Barde";
+  const isRogue = classOrigin === "Schurke" || classOrigin === "Waldläufer";
+  return <svg className="hero-illustration" viewBox="0 0 720 900" role="img" aria-label={`Illustration eines ${race}-${classOrigin} mit ${weapon ?? "unbewaffneter Hand"} und ${armor ?? "Reisekleidung"}`}>
+    <defs>
+      <linearGradient id="hero-bg" x2="0" y2="1"><stop stopColor="#65533a"/><stop offset=".48" stopColor="#29251f"/><stop offset="1" stopColor="#111210"/></linearGradient>
+      <radialGradient id="hero-light"><stop stopColor="#e0bd79" stopOpacity=".72"/><stop offset="1" stopColor="#c39b5c" stopOpacity="0"/></radialGradient>
+      <linearGradient id="hero-metal" x2="1" y2="1"><stop stopColor="#eee0bf"/><stop offset=".42" stopColor="#8c806a"/><stop offset="1" stopColor="#34363a"/></linearGradient>
+      <linearGradient id="hero-cloth" x2="1" y2="1"><stop stopColor={cloth}/><stop offset="1" stopColor="#171a1b"/></linearGradient>
+      <linearGradient id="hero-gold" x2="0" y2="1"><stop stopColor="#f4dda1"/><stop offset="1" stopColor="#916c35"/></linearGradient>
+      <filter id="hero-shadow"><feGaussianBlur stdDeviation="13"/></filter>
+    </defs>
+    <rect width="720" height="900" fill="url(#hero-bg)"/>
+    <circle cx="360" cy="320" r="290" fill="url(#hero-light)"/>
+    <path d="M0 620 120 530 210 590 310 500 430 590 540 500 720 620V900H0Z" fill="#171a18"/>
+    <path d="M70 900 135 740 185 640 250 570 360 535 470 570 535 640 585 740 650 900Z" fill="#090a0a" opacity=".55" filter="url(#hero-shadow)"/>
+    <path d="M210 900q4-190 76-285l-24-91 98-65 98 65-24 91q72 95 76 285Z" fill="url(#hero-cloth)" stroke="#a98a54" strokeWidth="5"/>
+    <path d="m260 558 100-72 100 72-36 190H296Z" fill="url(#hero-metal)" stroke="#c3a36a" strokeWidth="5"/>
+    <path d="m285 568 75-53 75 53-25 145h-100Z" fill="#25292d" stroke="#b6955d" strokeWidth="3"/>
+    <path d="M292 594 360 535l68 59-20 45h-96Z" fill={isCaster ? cloth : "#4b4439"} stroke="#d0b477" strokeWidth="3"/>
+    <path d="M324 470q-16-30-10-89 5-64 46-68 41 4 46 68 6 59-10 89l-26 35h-20Z" fill={skin} stroke="#382a20" strokeWidth="7"/>
+    <path d={race === "Elf" ? "M311 365 270 331 306 394M409 365 450 331 414 394" : "M309 363q-18-60 12-91 39-35 78 0 31 31 12 91l-18-23h-66Z"} fill={hair} stroke="#2b211b" strokeWidth="8"/>
+    {race === "Zwerg" && <path d="M317 421q43 38 86 0l-9 68-34 25-34-25Z" fill={hair} stroke="#56372b" strokeWidth="4"/>}
+    {race === "Ork" && <><path d="m320 444-13 30 18-8m75-22 13 30-18-8" fill={skin} stroke="#4d6048" strokeWidth="4"/><path d="m330 456 10 3m40-3 10-3" stroke="#29251d" strokeWidth="8" strokeLinecap="round"/></>}
+    <path d="M326 405h22m24 0h22" stroke="#211d1a" strokeWidth="8" strokeLinecap="round"/>
+    <path d="m350 448 10 6 10-6" fill="none" stroke="#684537" strokeWidth="4"/>
+    <path d="M292 573 190 735l-37 18 20 34 61-16 112-151M428 573l102 162 37 18-20 34-61-16-112-151" fill="url(#hero-metal)" stroke="#aa8d59" strokeWidth="7"/>
+    <path d="M175 770q-25 26-8 61l43 5 24-37-22-37Z M553 770q25 26 8 61l-43 5-24-37 22-37Z" fill={skin} stroke="#3d3027" strokeWidth="5"/>
+    <path d="M290 715h140l-8 185H298Z" fill="#191a1c" stroke="#8c7046" strokeWidth="5"/>
+    <path d="M360 515v192m-35-137h70" stroke="url(#hero-gold)" strokeWidth="8"/>
+    <path d="M255 585 360 650l105-65M280 700l80 42 80-42" fill="none" stroke="#d0b477" strokeWidth="4" opacity=".8"/>
+    {isCaster ? <><path d="M535 220 568 746" stroke="url(#hero-metal)" strokeWidth="15" strokeLinecap="round"/><path d="m535 210 30-44 30 44-30 40Z" fill="#c6a5e5" stroke="#e8d5a5" strokeWidth="5"/><circle cx="565" cy="206" r="48" fill="#9b82d4" opacity=".13"/></> : <><path d="M530 220 610 742" stroke="url(#hero-metal)" strokeWidth="15" strokeLinecap="round"/><path d="m515 233 16-52 18 48Z" fill="#e1d3b6"/><path d="M505 742h65" stroke="url(#hero-gold)" strokeWidth="14" strokeLinecap="round"/></>}
+    {isRogue && <path d="m235 610-70 118m320-118 70 118" stroke="#9eaa8b" strokeWidth="9" opacity=".8"/>}
+    <path d="M360 555v120" stroke="url(#hero-gold)" strokeWidth="3" opacity=".75"/>
+    <path d="M80 820h560" stroke="#c5a36b" strokeOpacity=".35"/>
+    <text x="360" y="858" textAnchor="middle" fill="#ddc58f" fontFamily="Georgia,serif" fontSize="18" letterSpacing="5">{race.toLocaleUpperCase("de-DE")} · {classOrigin.toLocaleUpperCase("de-DE")}</text>
+  </svg>;
+}
+
 const RACES: Race[] = ["Mensch", "Elf", "Zwerg", "Ork"];
 const CLASSES: ClassOrigin[] = ["Krieger", "Schurke", "Magier", "Waldläufer", "Kleriker", "Barde"];
 const TALENT_PATHS = [
@@ -269,7 +312,7 @@ export default function Home() {
 
   if (!game) return <main className="app-shell">
     <form className="maker character-creator" onSubmit={startAdventure}>
-      <div className="creator-hero-art"><img src="./art/hero-character.svg" alt="Ein Held vor den Landen von Artemis"/></div>
+      <div className="creator-hero-art"><CharacterIllustration race={race} classOrigin={classOrigin} /></div>
       <div className="maker-heading"><div className="brand"><span className="brand-mark">✦</span> ARKANUM</div><h1>Dein Weg beginnt</h1><p>Erstelle deinen Charakter und betrete das Königreich Artemis.</p></div>
       <label className="field">Name deines Charakters<input value={characterName} onChange={(e) => setCharacterName(e.target.value)} maxLength={24} placeholder="Wie soll man dich nennen?" required /></label>
       <div className="creator-grid">
@@ -363,7 +406,7 @@ export default function Home() {
     </section>}
 
     {tab === "Charakter" && <section className="content-card character-screen"><div className="screen-eyebrow">DER HELD VON ARTEMIS</div>
- <div className="character-showcase"><div className="character-art-panel"><img src="./art/hero-character.svg" alt="Individuelle Heldenillustration"/><span className="character-level">STUFE {player.level}</span></div>
+ <div className="character-showcase"><div className="character-art-panel"><CharacterIllustration race={player.race} classOrigin={player.classOrigin} weapon={equippedWeapon?.name} armor={equippedArmor?.name} /><span className="character-level">STUFE {player.level}</span></div>
  <div className="character-overview"><div className="character-nameplate"><h1>{player.name}</h1><p>{player.race} · {player.classOrigin}</p><span className="character-origin">Abenteurer des Königreichs Artemis</span></div>
  <div className="character-xp"><div><span>ERFAHRUNG</span><strong>{player.xp} / {player.level*100} XP</strong></div><div className="xp-track"><span style={{width:`${Math.min(100,player.xp/(player.level*100)*100)}%`}}/></div></div>
  <div className="character-combat-stats"><div><span>ANGRIFF</span><strong>{attackValue}</strong></div><div><span>VERTEIDIGUNG</span><strong>{defenseValue}</strong></div><div><span>GOLD</span><strong>{player.coins} M</strong></div></div></div></div>
@@ -388,7 +431,7 @@ export default function Home() {
     {tab === "Erkundung" && <section className="content-card"><h1>Erkundung und Dungeons</h1><p className="muted">Die vergessenen Ruinen östlich von Aurelion führen über mehrere Räume in eine versiegelte Krypta. Fallen, Runenmechanismen und ein Wächter sichern den Weg.</p><div className="dungeon-steps">{[{id:"ruins-discovered",name:"Versunkene Pforte",description:"Den versteckten Zugang im Wald entdecken."},{id:"ruins-glyph-read",name:"Runenfolge verstehen",description:"Die Zeichen an der Pforte entschlüsseln."},{id:"ruins-trap-disarmed",name:"Falle entschärfen",description:"Den Mechanismus sichern."},{id:"ruins-looted",name:"Halle der Echos",description:"Die Nischen durchsuchen und den Kryptazugang öffnen."},{id:"crypt-guardian-defeated",name:"Runenwächter",description:"Den Wächter in der Tiefenkammer besiegen."}].map((step,index) => <div className="dungeon-step" key={step.id}><span className={game.flags.includes(step.id) ? "step-marker complete" : "step-marker"}>{game.flags.includes(step.id) ? "✓" : index+1}</span><div><strong>{step.name}</strong><p>{step.description}</p></div></div>)}</div><div className="item-actions"><button className="small-button" disabled={game.locationId !== "waldpfad"} onClick={() => act("explore:ruins")}>Ruinen im Wald suchen</button><button className="small-button" disabled={game.locationId !== "ruinenpforte"} onClick={() => act("ruins:inspect")}>Runen untersuchen</button><button className="small-button" disabled={game.locationId !== "ruinenpforte" || !game.flags.includes("ruins-glyph-read")} onClick={() => act("ruins:disarm")}>Falle entschärfen</button><button className="small-button" disabled={game.locationId !== "ruinenhalle" || !game.flags.includes("ruins-trap-disarmed")} onClick={() => act("ruins:loot")}>Halle durchsuchen</button><button className="small-button" disabled={game.locationId !== "kryptakammer" || game.flags.includes("crypt-guardian-defeated")} onClick={() => act("start-combat")}>Runenwächter herausfordern</button></div></section>}
     {tab === "Weltkarte" && <section className="content-card world-map-screen"><div className="screen-eyebrow">KÖNIGREICH ARTEMIS</div><div className="world-map-heading"><div><h1>Die bekannten Lande</h1><p className="muted">Landschaften sind sichtbar. Verborgene Orte, Geheimnisse und Wege zeigen sich erst durch Erkundung.</p></div><span className="map-discovery-count">{discoveredLocations.size}<small>ENTDECKTE ORTE</small></span></div>
  <div className="map-level-tabs">{([{id:"welt",label:"Weltkarte"},{id:"region",label:"Region"},{id:"ort",label:"Ortsdetails"}] as const).map((level)=><button key={level.id} className="map-level" aria-pressed={mapLevel===level.id} onClick={()=>setMapLevel(level.id)}>{level.label}</button>)}</div>
- <div className="illustrated-map"><img src="./art/kingdom-map.svg" alt="Illustrierte Karte des Königreichs Artemis"/><div className="map-overlay-title"><span>ATLAS VON ARTEMIS</span><strong>{mapLevel==="welt"?"Die östlichen Lande":mapRegion==="stadt"?"Aurelion und seine Ringe":"Der östliche Wald"}</strong></div></div>
+ <div className="illustrated-map"><img src={mapLevel==="welt" ? "./art/kingdom-map.svg" : mapRegion==="stadt" ? "./art/aurelion-district-map.svg" : "./art/eastern-wilds-map.svg"} alt={mapLevel==="welt" ? "Illustrierte Übersicht des Königreichs Artemis" : mapRegion==="stadt" ? "Detailkarte der Stadt Aurelion" : "Detailkarte des östlichen Waldes"}/><div className="map-overlay-title"><span>ATLAS VON ARTEMIS</span><strong>{mapLevel==="welt"?"Die östlichen Lande":mapRegion==="stadt"?"Aurelion und seine Ringe":"Der östliche Wald"}</strong></div></div>
  {mapLevel==="welt"&&<div className="region-grid"><button className="region-card city-region" onClick={()=>{setMapRegion("stadt");setMapLevel("region");setSelectedMapLocation(game.locationId.startsWith("aurelion")?game.locationId:null);}}><span className="region-symbol">✦</span><strong>Aurelion</strong><small>Die Stadt der drei Ringe · Stadtviertel und Gilden</small><span className="region-action">REGION ANSEHEN →</span></button><button className="region-card forest-region" onClick={()=>{setMapRegion("wald");setMapLevel("region");setSelectedMapLocation(!game.locationId.startsWith("aurelion")?game.locationId:null);}}><span className="region-symbol">♧</span><strong>Östlicher Wald</strong><small>Waldpfade, alte Steinbrüche und vergessene Ruinen</small><span className="region-action">REGION ANSEHEN →</span></button></div>}
  {mapLevel==="region"&&<><div className="map-back-row"><button className="text-action" onClick={()=>setMapLevel("welt")}>← Zur Weltkarte</button><h2>{mapRegion==="stadt"?"Aurelion":"Östlicher Wald"}</h2></div><div className="map-list detailed-map-list">{mapPlaces.map(([id,place])=><button key={id} className={game.locationId===id?"map-place current":"map-place"} onClick={()=>{setSelectedMapLocation(id as LocationId);setMapLevel("ort");}}><strong>{place.name}</strong><small>{place.district}{game.locationId===id?" · Dein Standort":" · Entdeckt"}</small></button>)}</div></>}
  {mapLevel==="ort"&&<div className="map-location-detail"><button className="text-action" onClick={()=>setMapLevel("region")}>← Zurück zur Region</button>{selectedMapPlace&&selectedMapLocation?<><div className="screen-eyebrow">{selectedMapPlace.district}</div><h2>{selectedMapPlace.name}</h2><p>{selectedMapPlace.description}</p><div className="location-mood">{selectedMapPlace.mood}</div><button className="primary-button" disabled={!!game.combat||!reachableLocations.has(selectedMapLocation)} onClick={()=>act(`travel:${selectedMapLocation}`)}>{game.locationId===selectedMapLocation?"Du befindest dich hier":reachableLocations.has(selectedMapLocation)?"Zu diesem Ort reisen":"Der Weg ist noch nicht frei"}</button></>:<p className="empty-state">Wähle zuerst einen entdeckten Ort in einer Region.</p>}</div>}</section>}
