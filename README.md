@@ -1,29 +1,45 @@
 # Arkanum
 
-Ein responsives, webbasiertes Fantasy-Rollenspiel im Königreich Artemis.
+Ein responsives, webbasiertes Fantasy-Rollenspiel im Königreich Artemis. Das erste Abenteuer beginnt in Aurelion.
 
-## Entwicklungsstand
+## Arkanum 0.1 – spielbarer Prototyp
 
-**Version:** 0.1 – technischer Grundstein
+Der erste vertikale Spielabschnitt enthält:
 
-Das erste spielbare Kapitel beginnt in Aurelion. Die Spielwelt und ihre Regeln werden durch eine deterministische Spiel-Engine verwaltet. KI-Komponenten dürfen Vorschläge für Dialoge, Erzählung und Quests liefern, aber den kanonischen Spielzustand nicht direkt verändern.
+- Charaktererstellung mit vier Völkern, sechs Klassen und 27-Punkte-Attributkauf
+- Volks- und Klassenmodifikatoren, Startausrüstung und Ressourcen
+- Aurelion mit Großmarkt, Gildenhaus, Schenke und Osttor
+- Reise zum Waldpfad und einem Banditenlager
+- D20-Erkundungsproben und kontextabhängige Aktionen
+- Quest „Die verschwundene Lieferung“ mit Spurensuche, Kampf, Fund und Abgabe
+- Rundenbasierten Kampf mit Angriff, Verteidigung, Heiltrank und Flucht
+- Charakterblatt, Inventar, Auftragsbuch, Karte und Chronik
+- Automatisches Speichern im Browser (localStorage)
 
-## Geplante Architektur
+## Lokal starten
 
-- Next.js, React und TypeScript
-- Tailwind CSS für die responsive Oberfläche
-- PostgreSQL und Prisma für persistente Spielstände
-- Regel-Engine für D20-Proben, Attribute, Kampf und Inventar
-- austauschbarer Adapter für KI-Dienste
+Voraussetzung: Node.js 20.9 oder neuer.
 
-## Entwicklungsprinzipien
+```bash
+npm install
+npm run dev
+```
 
-1. Die Engine validiert jede Zustandsänderung.
-2. Würfe und Regelentscheidungen werden serverseitig berechnet.
-3. NPCs, Quests und Spielstände erhalten persistente IDs.
-4. Mobile Bedienbarkeit hat Priorität.
-5. Die erste Version konzentriert sich auf eine kleine, vollständige Spielsituation in Aurelion.
+Danach http://localhost:3000 öffnen.
 
-## Status
+Weitere Prüfungen: `npm run typecheck`, `npm run lint`, `npm run build`.
 
-Der technische Starter und die erste vertikale Spielstrecke werden schrittweise aufgebaut.
+## Architektur
+
+- `src/app`: Next.js-Oberfläche und responsive Gestaltung
+- `src/game`: Charakterbau, Spielzustand, Aktionen und lokale Speicherung
+- `src/engine`: Regelmodule für Würfel und Kampf
+- `src/ai`: Schnittstelle für den späteren KI-Spielleiter
+- `prisma`: geplantes persistentes Datenmodell
+- `docs`: Welt-, Regel- und Entwicklungsdokumentation
+
+## Grenzen von 0.1
+
+Der Prototyp ist ein lokales Singleplayer-Spiel. Spielstände liegen im Browser des jeweiligen Geräts und werden nicht synchronisiert. Die Engine läuft in dieser Version clientseitig und ist noch nicht serverseitig abgesichert. Freie Texteingaben werden über einfache Muster interpretiert. Ein externer KI-Spielleiter, KI-Bilder, Datenbankanbindung, Begleiter und umfangreiche Simulationen sind noch nicht aktiv.
+
+KI darf später Erzählung und Vorschläge liefern. Würfe, Kampf, Inventar, Belohnungen und dauerhafte Zustandsänderungen müssen weiterhin von der Regel-Engine geprüft werden.
