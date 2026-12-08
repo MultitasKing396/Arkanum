@@ -441,6 +441,17 @@ test("Zwei aktive Begleiter greifen nach einem Spielerzug beide ein",()=>{
 });
 
 
+test("Begleiter können eigene Ausrüstung aus dem Rucksack anlegen und ablegen",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-schenke",hour:19,flags:["liva-met"],player:{...state.player,inventory:[...state.player.inventory,{id:"companion-sword",name:"Gefährtenklinge",description:"Test",type:"weapon",quantity:1,weight:2,attackBonus:4}]}};
+ state=performAction(state,"recruit:liva");state=performAction(state,"companion:equip:liva:companion-sword");
+ assert.ok(state.companions[0].equippedItems.some((item)=>item.id==="companion-sword"));assert.ok(!state.player.inventory.some((item)=>item.id==="companion-sword"));
+ state=performAction(state,"companion:unequip:liva:companion-sword");assert.ok(state.player.inventory.some((item)=>item.id==="companion-sword"));
+});
+test("Begleiter-Spezialangriff wird über die Engine aufgelöst",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-schenke",hour:19,flags:["liva-met"]};state=performAction(state,"recruit:liva");
+ state={...state,combat:{enemyId:"test",enemyName:"Testgegner",description:"Test",hp:100,maxHp:100,armorClass:1,attackBonus:0,damageMin:1,damageMax:1,round:1}};
+ state=withRandom(.99,()=>performAction(state,"companion:ability:liva:strike"));assert.ok(state.logs.some((entry)=>entry.text.includes("Präzisionsschuss")));assert.ok(state.combat.hp<100);
+});
 test("Begleiter können außerhalb ihrer Anwesenheitszeiten nicht rekrutiert werden",()=>{
  let state=createNewGame(createRogue());state={...state,locationId:"aurelion-schenke",hour:15,flags:["liva-met","kael-met"]};
  state=performAction(state,"recruit:liva");assert.equal(state.companions.length,0);
