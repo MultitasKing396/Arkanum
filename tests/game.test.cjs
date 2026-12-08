@@ -1,8 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { BASE_ATTRIBUTES, createCharacter, pointBuyCost } = require("../.test-build/game/character.js");
-const { createNewGame, performAction } = require("../.test-build/game/engine.js");
-const { isGameSave, parseGameSave } = require("../.test-build/game/storage.js");
+const { BASE_ATTRIBUTES, createCharacter, pointBuyCost } = require("../.test-build/character.js");
+const { createNewGame, performAction } = require("../.test-build/engine.js");
+const { isGameSave, parseGameSave } = require("../.test-build/storage.js");
 
 function withRandom(value, run) {
   const previous = Math.random;
