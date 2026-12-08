@@ -85,3 +85,24 @@ test("Spielstandexport lässt sich validieren und wieder importieren", () => {
   assert.deepEqual(parseGameSave(raw), state);
   assert.throws(() => parseGameSave(JSON.stringify({ version: 1 })), /gültigen Arkanum-Spielstand/);
 });
+
+test("Ein misslungener Schleichversuch alarmiert die Wache", () => {
+  const result = withRandom(0, () => {
+    let state = createNewGame(createRogue());
+    state = { ...state, locationId: "banditenlager", questStatus: "active" };
+    return performAction(state, "stealth");
+  });
+  assert.ok(result.combat);
+  assert.equal(result.combat.enemyId, "road-bandit");
+  assert.match(result.logs.at(-1)?.text ?? "", /Bandit greift an/);
+});
+
+test("Auftragsbrett und Spuren können nur am richtigen Ort untersucht werden", () => {
+  const start = createNewGame(createRogue());
+  const board = performAction(start, "quest-board");
+  const tracks = performAction(start, "tracks");
+  assert.equal(board.questStatus, "not-started");
+  assert.equal(tracks.flags.includes("found-tracks"), false);
+  assert.match(board.logs.at(-1)?.text ?? "", /Gildenhaus/);
+  assert.match(tracks.logs.at(-1)?.text ?? "", /keine verwertbaren Spuren/);
+});
