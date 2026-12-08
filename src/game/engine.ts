@@ -1,6 +1,7 @@
 import type { GameAction, GameLogEntry, GameState, LocationId, CombatState, InventoryItem } from "./types";
 import { ACTIONS, LOCATIONS, NPCS } from "./content";
 import { attributeModifier } from "./character";
+import { COMPANION_PROFILE, FACTIONS, RECIPES, SKILLS, TALENTS } from "./systems";
 
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const roll = (sides = 20) => Math.floor(Math.random() * sides) + 1;
@@ -10,6 +11,9 @@ export function createNewGame(player: GameState["player"]): GameState {
   return {
     version: 1, player, locationId: "aurelion-grossmarkt", day: 1, hour: 8, minute: 0,
     flags: [], questStatus: "not-started", combat: null,
+    companions: [], activeCompanionId: null, skills: Object.fromEntries(SKILLS.map((skill) => [skill.id, 0])), talents: [],
+    factionReputation: Object.fromEntries(FACTIONS.map((faction) => [faction.id, 0])), joinedFactions: [],
+    professions: { smithing: 0, alchemy: 0, leatherwork: 0 }, discoveredLocations: ["aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor", "aurelion-akademie", "aurelion-werkstatt", "aurelion-rathaus", "aurelion-tempel"], sideQuests: {},
     logs: [{ id: makeId(), day: 1, hour: 8, minute: 0, text: "Dein Weg beginnt in Aurelion. Die Stadt ist voller Möglichkeiten, doch du bist noch niemandem etwas schuldig.", kind: "story" }],
   };
 }
@@ -70,13 +74,30 @@ function victory(state: GameState): GameState {
   return grantExperience(next, 60);
 }
 
+function guardianVictory(state: GameState): GameState {
+  const hasLiva = state.activeCompanionId === "liva";
+  const livaMemory = "In der Krypta habt ihr ein Bruchstück des Anhängers ihres Bruders gefunden. Es beweist, dass er die Ruinen lebend erreicht hat.";
+  let next = addStackItem({ ...state, combat: null, flags: [...new Set([...state.flags, "crypt-guardian-defeated", ...(hasLiva ? ["liva-brother-clue"] : [])])],
+    sideQuests: hasLiva ? { ...(state.sideQuests ?? {}), "liva-brother": "active" } : state.sideQuests,
+    companions: hasLiva ? (state.companions ?? []).map((companion) => companion.id === "liva" ? {
+      ...companion, trust: Math.min(100, companion.trust + 12), bond: Math.min(100, companion.bond + 8),
+      loyalty: Math.min(100, companion.loyalty + 8), memories: [...companion.memories, livaMemory].slice(-12),
+    } : companion) : state.companions,
+  }, { id: "heart-of-the-ruins", name: "Herz der Ruinen", description: "Ein uraltes Artefakt, dessen Runen im Rhythmus deines Pulses leuchten.", type: "quest", quantity: 1, weight: 0.4, value: 120 });
+  next = addStackItem(next, { id: "brother-pendant-fragment", name: "Bruchstück eines Anhängers", description: "Ein Teil eines persönlichen Anhängers. Liva erkennt das Zeichen ihres verschwundenen Bruders.", type: "quest", quantity: 1, weight: 0.1, value: 0 });
+  next = addLog(next, hasLiva
+    ? "Der Wächter zerfällt zu Staub. Zwischen den Steinen findest du das Herz der Ruinen und ein Bruchstück eines Anhängers. Liva erkennt das Zeichen sofort: Ihr Bruder hat die Krypta lebend erreicht. Die Spur endet hier – aber ihre Hoffnung ist zurück."
+    : "Der Wächter zerfällt zu Staub. In seiner Brustkammer findest du das Herz der Ruinen und ein Bruchstück eines alten Anhängers.", "quest");
+  return grantExperience(next, 90);
+}
+
 function playerAttack(state: GameState): GameState {
   if (!state.combat) return state;
   const { player, combat } = state;
   const attribute = player.classOrigin === "Magier" ? "intelligence" :
     player.classOrigin === "Schurke" || player.classOrigin === "Waldläufer" ? "dexterity" : "strength";
   const weaponBonus = player.inventory.find((item) => item.equipped && item.type === "weapon")?.attackBonus ?? 0;
-  const modifier = attributeModifier(player.attributes[attribute]) + 2 + weaponBonus;
+  const modifier = attributeModifier(player.attributes[attribute]) + 2 + weaponBonus + (state.skills?.blade ?? 0) + (state.talents?.includes("combat-training") ? 1 : 0);
   const die = roll();
   const total = die + modifier;
   if (die === 1 || (die !== 20 && total < combat.armorClass)) {
@@ -87,7 +108,7 @@ function playerAttack(state: GameState): GameState {
   const damage = roll(weaponDamage) + (die === 20 ? roll(weaponDamage) : 0);
   const hp = Math.max(0, combat.hp - damage);
   let next = addLog({ ...state, combat: { ...combat, hp } }, `${die === 20 ? "Kritischer Treffer! " : "Treffer! "}Du verursachst ${damage} Schaden.`, "combat");
-  if (hp <= 0) return victory(next);
+  if (hp <= 0) return combat.enemyId === "crypt-guardian" ? guardianVictory(next) : victory(next);
   next = { ...next, combat: { ...next.combat!, round: combat.round + 1 } };
   return enemyTurn(next);
 }
@@ -122,7 +143,8 @@ function consumeItem(state: GameState, itemId: string): GameState {
   if (!item || !item.heal) return addLog(state, "Diesen Gegenstand kannst du gerade nicht verwenden.", "system");
   if (state.player.hp >= state.player.maxHp) return addLog(state, "Deine Lebenspunkte sind bereits vollständig.", "system");
   const inventory = state.player.inventory.map((entry) => entry.id === itemId ? { ...entry, quantity: entry.quantity - 1 } : entry).filter((entry) => entry.quantity > 0);
-  const hp = clamp(state.player.hp + item.heal, 0, state.player.maxHp);
+  const healAmount = item.heal + (state.talents?.includes("field-medic") ? 2 : 0);
+  const hp = clamp(state.player.hp + healAmount, 0, state.player.maxHp);
   return addLog({ ...state, player: { ...state.player, hp, inventory } }, `Du verwendest ${item.name} und stellst ${hp - state.player.hp} LP wieder her.`, "system");
 }
 function drinkPotionInCombat(state: GameState): GameState {
@@ -140,7 +162,7 @@ function handleTalk(state: GameState, npcId: string): GameState {
   if (npcId === "mara") {
     if (next.flags.includes("goods-found") && next.questStatus === "active") {
       const inventory = next.player.inventory.filter((item) => item.id !== "missing-goods");
-      next = { ...next, questStatus: "complete", player: { ...next.player, inventory, coins: next.player.coins + 40 }, flags: [...next.flags, "delivery-returned"] };
+      next = { ...next, questStatus: "complete", player: { ...next.player, inventory, coins: next.player.coins + 40 }, flags: [...next.flags, "delivery-returned"], factionReputation: { ...(next.factionReputation ?? {}), adventurers: (next.factionReputation?.adventurers ?? 0) + 2, merchants: (next.factionReputation?.merchants ?? 0) + 2 } };
       next = addLog(next, "Mara erkennt das Siegel auf der Kiste. „Ausgezeichnet. Du hast der Gilde einen großen Gefallen getan.“ Sie zahlt dir 40 Münzen. Quest abgeschlossen: Die verschwundene Lieferung.", "quest");
       next = grantExperience(next, 80);
     } else if (next.questStatus === "not-started") {
@@ -150,7 +172,7 @@ function handleTalk(state: GameState, npcId: string): GameState {
     }
   }
   if (npcId === "liva") {
-    next = { ...next, flags: [...new Set([...next.flags, "heard-road-rumor"])] };
+    next = { ...next, flags: [...new Set([...next.flags, "heard-road-rumor", "liva-met"])] };
     next = addLog(next, "Liva senkt die Stimme: „Am alten Steinbruch treiben sich Bewaffnete herum. Ich sah Rauch zwischen den Felsen. Und auf dem Weg lagen zerbrochene Kisten.“", "quest");
   }
   if (npcId === "seren") next = addLog(next, "Seren berichtet, dass in den letzten Tagen mehrere Karren verspätet ankamen. Frische Spuren führen vom Waldweg in Richtung eines verlassenen Steinbruchs.", "story");
@@ -185,17 +207,32 @@ export function availableActions(state: GameState): GameAction[] {
       { id: "camp-leave", label: "Zurück zum Waldpfad", command: "travel:waldpfad" },
     ];
   }
+  if (state.locationId === "aurelion-schenke" && state.flags.includes("liva-met") && !(state.companions ?? []).some((companion) => companion.id === "liva")) {
+    actions.push({ id: "recruit-liva", label: "Liva als Begleiterin gewinnen", description: "Frag sie, ob ihr gemeinsam dem Geheimnis im Osten nachgeht.", command: "recruit:liva", variant: "primary" });
+  }
+  if (state.locationId === "ruinenhalle" && state.flags.includes("ruins-trap-disarmed") && !state.flags.includes("ruins-looted")) {
+    actions.push({ id: "ruins-loot-alt", label: "Die Halle durchsuchen", command: "ruins:loot", variant: "primary" });
+  }
+  if (state.locationId === "waldpfad" && state.flags.includes("ruins-discovered")) {
+    actions.push({ id: "ruins-entry", label: "Zur versunkenen Pforte", command: "travel:ruinenpforte" });
+  }
+  if (state.locationId === "ruinenpforte" && state.flags.includes("ruins-glyph-read") && state.flags.includes("ruins-trap-disarmed")) {
+    actions.push({ id: "ruins-hall-entry", label: "Die Halle der Echos betreten", command: "travel:ruinenhalle", variant: "primary" });
+  }
+  if (state.locationId === "ruinenhalle" && state.flags.includes("ruins-looted")) {
+    actions.push({ id: "ruins-down-alt", label: "Zur versiegelten Krypta hinabsteigen", command: "travel:kryptakammer" });
+  }
   return actions;
 }
 
-export function performAction(input: GameState, command: string): GameState {
+function performBaseAction(input: GameState, command: string): GameState {
   if (input.combat) {
     if (command === "attack") return playerAttack(input);
     if (command === "spell:arcane-bolt" && input.player.classOrigin === "Magier") {
       if (input.player.mana < 3) return addLog(input, "Dein Mana reicht für diesen Zauber nicht aus.", "system");
       const mana = input.player.mana - 3;
       const die = roll();
-      const modifier = attributeModifier(input.player.attributes.intelligence) + 2;
+      const modifier = attributeModifier(input.player.attributes.intelligence) + 2 + (input.skills?.arcana ?? 0);
       const total = die + modifier;
       const nextState = { ...input, player: { ...input.player, mana } };
       if (die === 1 || (die !== 20 && total < input.combat.armorClass)) {
@@ -204,13 +241,13 @@ export function performAction(input: GameState, command: string): GameState {
       const damage = roll(8) + (die === 20 ? roll(8) : 0);
       const hp = Math.max(0, input.combat.hp - damage);
       const next = addLog({ ...nextState, combat: { ...input.combat, hp } }, `${die === 20 ? "Kritischer Zauber! " : "Treffer! "}Deine arkanen Geschosse verursachen ${damage} Schaden.`, "combat");
-      if (hp <= 0) return victory(next);
+      if (hp <= 0) return input.combat.enemyId === "crypt-guardian" ? guardianVictory(next) : victory(next);
       return enemyTurn({ ...next, combat: { ...next.combat!, round: input.combat.round + 1 } });
     }
     if (command === "spell:healing-light" && input.player.classOrigin === "Kleriker") {
       if (input.player.mana < 4) return addLog(input, "Dein Mana reicht für diesen Zauber nicht aus.", "system");
       if (input.player.hp === input.player.maxHp) return addLog(input, "Du bist bereits vollständig geheilt.", "system");
-      const restored = Math.min(10, input.player.maxHp - input.player.hp);
+      const restored = Math.min(10 + (input.skills?.medicine ?? 0) * 2, input.player.maxHp - input.player.hp);
       const nextState = { ...input, player: { ...input.player, mana: input.player.mana - 4, hp: input.player.hp + restored } };
       return enemyTurn(addLog(nextState, `Heilendes Licht umgibt dich. Du stellst ${restored} LP wieder her.`, "combat"));
     }
@@ -262,13 +299,13 @@ export function performAction(input: GameState, command: string): GameState {
   if (command === "quest-board") {
     if (input.locationId !== "aurelion-gildenviertel") return addLog(input, "Das Auftragsbrett befindet sich im Gildenhaus.", "system");
     if (input.questStatus === "not-started") {
-      return withLogAndTime({ ...input, questStatus: "active", flags: [...new Set([...input.flags, "quest-delivery-active"])] }, "Quest angenommen: Die verschwundene Lieferung. Finde heraus, was mit dem Händlerkarren auf dem Ostweg geschehen ist, und bringe die versiegelte Kiste zu Mara zurück.", "quest", 4);
+      return withLogAndTime({ ...input, questStatus: "active", flags: [...new Set([...input.flags, "quest-delivery-active"])], factionReputation: { ...(input.factionReputation ?? {}), adventurers: (input.factionReputation?.adventurers ?? 0) + 1 } }, "Quest angenommen: Die verschwundene Lieferung. Finde heraus, was mit dem Händlerkarren auf dem Ostweg geschehen ist, und bringe die versiegelte Kiste zu Mara zurück.", "quest", 4);
     }
     return addLog(input, input.questStatus === "complete" ? "Am Brett hängen neue Aufträge." : "Du hast den Auftrag zur verschwundenen Lieferung bereits angenommen.", "quest");
   }
   if (command === "tracks") {
     if (input.locationId !== "waldpfad") return addLog(input, "Hier findest du keine verwertbaren Spuren des Händlerkarrens.", "system");
-    const die = roll() + attributeModifier(input.player.attributes.wisdom);
+    const die = roll() + attributeModifier(input.player.attributes.wisdom) + (input.skills?.survival ?? 0);
     const success = die >= 12;
     let next = withLogAndTime(input, success ? `Du erkennst Schleifspuren und mehrere Stiefelabdrücke (Wahrnehmungsprobe ${die} gegen SG 12). Sie führen zum alten Steinbruch.` : `Du findest einige undeutliche Abdrücke, aber der Regen hat die meisten Spuren verwischt (Probe ${die} gegen SG 12).`, "check", 12);
     if (success) next = { ...next, flags: [...new Set([...next.flags, "found-tracks"])] };
@@ -276,7 +313,7 @@ export function performAction(input: GameState, command: string): GameState {
   }
   if (command === "stealth" && input.locationId === "banditenlager") {
     if (input.questStatus !== "active") return addLog(input, "Ohne einen Auftrag der Gilde hast du keinen Grund, dich an die Vorräte heranzuschleichen.", "system");
-    const die = roll() + attributeModifier(input.player.attributes.dexterity);
+    const die = roll() + attributeModifier(input.player.attributes.dexterity) + (input.skills?.sneaking ?? 0);
     if (die >= 15) {
       const crate: InventoryItem = { id: "missing-goods", name: "Versiegelte Lieferkiste", description: "Die Kiste trägt das Zeichen der Aurelioner Händlergilde.", type: "quest", quantity: 1, weight: 4 };
       const inventory = input.player.inventory.some((item) => item.id === crate.id) ? input.player.inventory : [...input.player.inventory, crate];
@@ -294,7 +331,7 @@ export function performAction(input: GameState, command: string): GameState {
   }
   if (command === "market") {
     if (input.locationId !== "aurelion-grossmarkt") return addLog(input, "Hier gibt es keine Marktstände zu erkunden.", "system");
-    const die = roll() + attributeModifier(input.player.attributes.wisdom);
+    const die = roll() + attributeModifier(input.player.attributes.wisdom) + (input.skills?.survival ?? 0);
     const success = die >= 12;
     let next = withLogAndTime(input, success ? `Zwischen Gewürzen und Werkzeugen hörst du zwei Händler über eine verschwundene Kiste sprechen (Probe ${die} gegen SG 12).` : `Der Markt ist laut und unübersichtlich. Du entdeckst heute nichts Besonderes (Probe ${die} gegen SG 12).`, "check", 10);
     if (success) next = { ...next, flags: [...new Set([...next.flags, "market-rumor"])] };
@@ -305,6 +342,178 @@ export function performAction(input: GameState, command: string): GameState {
     return withLogAndTime({ ...input, flags: [...new Set([...input.flags, "heard-road-rumor"])] }, "Du hörst von einem verlassenen Steinbruch östlich der Stadt. Seit dort Rauch aufsteigt, meiden Fuhrleute den Weg.", "story", 15);
   }
   return resolveFreeText(input, command);
+}
+
+type ExtendedActionResult = GameState | null;
+
+function addStackItem(state: GameState, item: GameState["player"]["inventory"][number], quantity = item.quantity): GameState {
+  const existing = state.player.inventory.find((entry) => entry.id === item.id);
+  const inventory = existing
+    ? state.player.inventory.map((entry) => entry.id === item.id ? { ...entry, quantity: entry.quantity + quantity } : entry)
+    : [...state.player.inventory, { ...item, quantity }];
+  return { ...state, player: { ...state.player, inventory } };
+}
+
+function consumeMaterials(state: GameState, materials: readonly { id: string; quantity: number }[]): GameState | null {
+  for (const material of materials) {
+    if ((state.player.inventory.find((item) => item.id === material.id)?.quantity ?? 0) < material.quantity) return null;
+  }
+  const inventory = state.player.inventory
+    .map((item) => {
+      const used = materials.find((material) => material.id === item.id)?.quantity ?? 0;
+      return used ? { ...item, quantity: item.quantity - used } : item;
+    })
+    .filter((item) => item.quantity > 0);
+  return { ...state, player: { ...state.player, inventory } };
+}
+
+function extendedAction(input: GameState, command: string): ExtendedActionResult {
+  const skills = input.skills ?? Object.fromEntries(SKILLS.map((skill) => [skill.id, 0]));
+  const talents = input.talents ?? [];
+  const companions = input.companions ?? [];
+  if (command === "recruit:liva") {
+    if (input.locationId !== "aurelion-schenke" || !input.flags.includes("liva-met")) return addLog(input, "Liva ist gerade nicht bereit, sich dir anzuschließen. Sprich zuerst mit ihr in der Schenke.", "system");
+    if (companions.length >= 1) return addLog(input, "Du kannst derzeit nur eine Begleitperson mitnehmen. Verabschiede dich zuerst von deinem bisherigen Gefährten.", "system");
+    const companion = { ...COMPANION_PROFILE, trust: 1, bond: 1, loyalty: 1, active: true, memories: [COMPANION_PROFILE.firstMemory], equipment: ["Kurzbogen", "Reisemantel"] };
+    return addLog({ ...input, companions: [...companions, companion], activeCompanionId: "liva", sideQuests: { ...(input.sideQuests ?? {}), "liva-brother": "active" }, flags: [...new Set([...input.flags, "liva-recruited"])] }, "Liva nickt langsam. „Allein finde ich meinen Bruder nicht. Vielleicht führt uns derselbe Weg weiter.“ Liva schließt sich dir an. Eure gemeinsame Geschichte beginnt.", "story");
+  }
+  if (command === "companion:toggle:liva") {
+    const current = companions.find((companion) => companion.id === "liva");
+    if (!current) return addLog(input, "Du hast noch keine Begleiterin, die du einteilen kannst.", "system");
+    const nextActive = input.activeCompanionId === "liva" ? null : "liva";
+    return addLog({ ...input, activeCompanionId: nextActive, companions: companions.map((companion) => ({ ...companion, active: companion.id === nextActive })) }, nextActive ? "Liva nimmt wieder an deiner Seite Stellung." : "Liva bleibt in Aurelion zurück und wartet auf dich. Eure Beziehung bleibt bestehen.", "system");
+  }
+  if (command === "companion:bond:liva") {
+    const current = companions.find((companion) => companion.id === "liva");
+    if (!current || input.activeCompanionId !== "liva") return addLog(input, "Nur eine aktive Begleiterin kann dich auf diesem Weg begleiten.", "system");
+    const updated = companions.map((companion) => companion.id === "liva" ? { ...companion, bond: Math.min(100, companion.bond + 2), trust: Math.min(100, companion.trust + 1 + (skills.persuasion ?? 0)), loyalty: Math.min(100, companion.loyalty + 1), memories: [...companion.memories, "Ihr habt euch Zeit genommen, eure Ziele und Sorgen zu teilen."].slice(-12) } : companion);
+    return withLogAndTime({ ...input, companions: updated }, "Du nimmst dir Zeit für ein Gespräch. Liva erzählt dir mehr über ihren verschwundenen Bruder. Vertrauen wächst nicht durch große Versprechen, sondern durch Zuhören.", "story", 15);
+  }
+  if (command.startsWith("train:")) {
+    if (input.combat) return addLog(input, "Während eines Kampfes kannst du nicht trainieren.", "system");
+    if (input.locationId !== "aurelion-gildenviertel" && input.locationId !== "aurelion-akademie") return addLog(input, "Für gezieltes Training brauchst du die Gilde oder die Akademie.", "system");
+    const id = command.slice(6);
+    if (!SKILLS.some((skill) => skill.id === id)) return addLog(input, "Diese Fertigkeit ist nicht bekannt.", "system");
+    const rank = skills[id] ?? 0;
+    const cost = 15 + rank * 10;
+    if (rank >= 5) return addLog(input, "Diese Fertigkeit ist bereits auf Meisterrang.", "system");
+    if (input.player.coins < cost) return addLog(input, "Du hast nicht genug Münzen für die Ausbildung.", "system");
+    const nextSkills = { ...skills, [id]: rank + 1 };
+    return withLogAndTime({ ...input, player: { ...input.player, coins: input.player.coins - cost }, skills: nextSkills }, `Du trainierst ${SKILLS.find((skill) => skill.id === id)?.name}. Dein Rang steigt auf ${rank + 1}. Ausbildungskosten: ${cost} M.`, "system", 60);
+  }
+  if (command.startsWith("learn:")) {
+    const id = command.slice(6);
+    const talent = TALENTS.find((entry) => entry.id === id);
+    if (!talent) return addLog(input, "Dieses Talent ist unbekannt.", "system");
+    if (talents.includes(id)) return addLog(input, "Dieses Talent hast du bereits erlernt.", "system");
+    if (input.player.level < talent.level || (skills[talent.skill] ?? 0) < talent.rank) return addLog(input, "Dir fehlen noch Stufe oder Fertigkeitsrang für dieses Talent.", "system");
+    if (input.player.coins < talent.cost) return addLog(input, `Du benötigst ${talent.cost} M für diese Ausbildung.`, "system");
+    const player = { ...input.player, coins: input.player.coins - talent.cost, ...(id === "arcane-focus" ? { maxMana: input.player.maxMana + 5, mana: input.player.mana + 5 } : {}) };
+    return addLog({ ...input, player, talents: [...talents, id] }, `Talent erlernt: ${talent.name}. ${talent.description}`, "system");
+  }
+  if (command.startsWith("join-faction:")) {
+    const id = command.slice(13);
+    const faction = FACTIONS.find((entry) => entry.id === id);
+    if (!faction || input.locationId !== faction.locationId) return addLog(input, "Der Beitritt ist nur am jeweiligen Sitz der Fraktion möglich.", "system");
+    if ((input.joinedFactions ?? []).includes(id)) return addLog(input, "Du gehörst dieser Fraktion bereits an.", "system");
+    if (input.player.coins < faction.fee) return addLog(input, `Der Beitritt kostet ${faction.fee} M. Dafür fehlen dir Münzen.`, "system");
+    if (id === "academy" && input.player.classOrigin !== "Magier" && (skills.arcana ?? 0) < 1) return addLog(input, "Die Akademie verlangt magische Begabung oder Grundlagenwissen im Arkanen.", "system");
+    return addLog({ ...input, player: { ...input.player, coins: input.player.coins - faction.fee }, joinedFactions: [...(input.joinedFactions ?? []), id], factionReputation: { ...(input.factionReputation ?? {}), [id]: (input.factionReputation?.[id] ?? 0) + 5 } }, `Du wirst in die Reihen von ${faction.name} aufgenommen. ${faction.benefit}`, "story");
+  }
+  if (command.startsWith("gather:")) {
+    if (input.combat) return addLog(input, "Während eines Kampfes kannst du keine Materialien sammeln.", "system");
+    const id = command.slice(7);
+    const resources: Record<string, { item: { id: string; name: string; description: string; type: "misc"; quantity: number; weight: number; value: number }; locations: string[] }> = {
+      herbs: { item: { id: "herbs", name: "Heilkräuter", description: "Frische Kräuter für einfache Tränke.", type: "misc", quantity: 1, weight: 0.2, value: 2 }, locations: ["waldpfad"] },
+      wood: { item: { id: "wood", name: "Trockenes Hartholz", description: "Geeignet für Griffe, Bögen und einfache Werkstücke.", type: "misc", quantity: 1, weight: 0.7, value: 2 }, locations: ["waldpfad"] },
+      ore: { item: { id: "iron-ore", name: "Eisenerz", description: "Rohes Erz aus den alten Gesteinsschichten.", type: "misc", quantity: 1, weight: 1.2, value: 4 }, locations: ["ruinenhalle"] },
+      leather: { item: { id: "leather", name: "Rohleder", description: "Brauchbares Leder aus dem verlassenen Lager.", type: "misc", quantity: 1, weight: 0.5, value: 3 }, locations: ["banditenlager"] },
+    };
+    const resource = resources[id];
+    if (!resource || !resource.locations.includes(input.locationId)) return addLog(input, "An diesem Ort findest du dieses Material nicht.", "system");
+    if (id === "leather" && !input.flags.includes("bandit-defeated") && !input.flags.includes("goods-found")) return addLog(input, "Das Lager ist noch zu gefährlich. Erst muss der Wachposten ausgeschaltet sein.", "system");
+    return withLogAndTime(addStackItem(input, resource.item), `Du sammelst ${resource.item.name} und verstaust es im Rucksack.`, "system", 10);
+  }
+  if (command.startsWith("craft:")) {
+    if (input.locationId !== "aurelion-werkstatt") return addLog(input, "Zum Herstellen brauchst du die Werkhöfe der Zünfte.", "system");
+    const recipe = RECIPES.find((entry) => entry.id === command.slice(6));
+    if (!recipe) return addLog(input, "Dieses Rezept ist nicht bekannt.", "system");
+    const rank = input.professions?.[recipe.profession] ?? 0;
+    if (rank < recipe.requiredRank) return addLog(input, `Du brauchst Rang ${recipe.requiredRank} in ${recipe.professionName}. Sammle Materialien und übe dein Handwerk.`, "system");
+    if (input.player.coins < recipe.fee) return addLog(input, "Du hast nicht genug Münzen für Brennstoff und Werkstattkosten.", "system");
+    const used = consumeMaterials(input, recipe.materials);
+    if (!used) return addLog(input, "Dir fehlen die benötigten Materialien.", "system");
+    const reward = addStackItem(used, recipe.output);
+    const professions = { ...(used.professions ?? { smithing: 0, alchemy: 0, leatherwork: 0 }), [recipe.profession]: Math.min(5, rank + 1) };
+    return withLogAndTime({ ...reward, player: { ...reward.player, coins: reward.player.coins - recipe.fee }, professions }, `Herstellung erfolgreich: ${recipe.name}. Deine Fertigkeit in ${recipe.professionName} verbessert sich.`, "system", 45);
+  }
+  if (command === "explore:ruins") {
+    if (input.locationId !== "waldpfad") return addLog(input, "Von hier führt kein Seitenpfad zu den Ruinen.", "system");
+    if (input.flags.includes("ruins-discovered")) return addLog(input, "Du kennst den überwucherten Zugang bereits.", "system");
+    return withLogAndTime({ ...input, flags: [...new Set([...input.flags, "ruins-discovered"])], discoveredLocations: [...new Set([...(input.discoveredLocations ?? []), "ruinenpforte" as const])] }, "Hinter dichtem Farn entdeckst du eine versunkene Toranlage. Alte Runen leuchten kurz auf, als du dich näherst. Ein schmaler Zugang führt hinein.", "story", 20);
+  }
+  if (command === "ruins:inspect") {
+    if (input.locationId !== "ruinenpforte") return addLog(input, "Hier findest du keine Runentafel.", "system");
+    const rollResult = Math.floor(Math.random() * 20) + 1 + Math.floor((input.player.attributes.intelligence - 10) / 2) + (skills.lore ?? 0) + (skills.arcana ?? 0);
+    if (rollResult < 12) return withLogAndTime(input, `Die Zeichen bleiben zunächst rätselhaft (Runenkunde ${rollResult} gegen SG 12). Du brauchst mehr Wissen oder einen weiteren Versuch.`, "check", 8);
+    return withLogAndTime({ ...input, flags: [...new Set([...input.flags, "ruins-glyph-read", "ruins-seal-open"])], discoveredLocations: [...new Set([...(input.discoveredLocations ?? []), "ruinenhalle" as const])] }, `Du erkennst die Reihenfolge der drei Zeichen: Wandel, Leben, Stärke (Runenkunde ${rollResult} gegen SG 12). Die Runen antworten auf deine Berührung. Ein Mechanismus löst sich im Inneren der Pforte.`, "check", 8);
+  }
+  if (command === "ruins:disarm") {
+    if (input.locationId !== "ruinenpforte" || !input.flags.includes("ruins-glyph-read")) return addLog(input, "Untersuche zuerst die Runen, bevor du den Mechanismus berührst.", "system");
+    if (input.flags.includes("ruins-trap-disarmed")) return addLog(input, "Die Falle ist bereits entschärft.", "system");
+    const result = Math.floor(Math.random() * 20) + 1 + Math.floor((input.player.attributes.dexterity - 10) / 2) + (skills.trapfinding ?? 0);
+    if (result >= 12) return withLogAndTime({ ...input, flags: [...new Set([...input.flags, "ruins-trap-disarmed"])], discoveredLocations: [...new Set([...(input.discoveredLocations ?? []), "ruinenhalle" as const])] }, `Du findest den Druckpunkt und blockierst die Falle (Probe ${result} gegen SG 12). Der Weg in die Halle ist sicher.`, "check", 12);
+    const hp = Math.max(1, input.player.hp - 4);
+    return withLogAndTime({ ...input, player: { ...input.player, hp } }, `Ein versteckter Bolzen schießt aus der Wand. Du weichst teilweise aus, verlierst aber 4 LP (Probe ${result} gegen SG 12).`, "check", 5);
+  }
+  if (command === "ruins:loot") {
+    if (input.locationId !== "ruinenhalle" || !input.flags.includes("ruins-trap-disarmed")) return addLog(input, "Ohne gesicherte Pforte solltest du nicht tiefer in die Ruinen eindringen.", "system");
+    if (input.flags.includes("ruins-looted")) return addLog(input, "Die wertvollen Nischen hast du bereits durchsucht.", "system");
+    let next = addStackItem(input, { id: "iron-ore", name: "Eisenerz", description: "Rohes Erz aus den alten Gesteinsschichten.", type: "misc", quantity: 2, weight: 1.2, value: 4 });
+    if (input.activeCompanionId === "liva" && input.sideQuests?.["liva-brother"] === "active") {
+      const updatedCompanions = (next.companions ?? []).map((companion) => companion.id === "liva" ? {
+        ...companion, trust: Math.min(100, companion.trust + 5), bond: Math.min(100, companion.bond + 3),
+        memories: [...companion.memories, "In der Halle habt ihr eine Inschrift gefunden, die den Namen ihres Bruders erwähnt."].slice(-12),
+      } : companion);
+      next = { ...next, companions: updatedCompanions, flags: [...new Set([...next.flags, "liva-brother-inscription"])] };
+      next = addLog(next, "Liva hält vor einer Inschrift inne. Der Name ihres Bruders ist in die Steintafel geritzt. „Er war hier. Ich bin auf dem richtigen Weg.“", "quest");
+    }
+    next = addStackItem(next, { id: "runensplitter", name: "Runensplitter", description: "Ein Bruchstück eines alten Siegels. Die Akademie könnte sich dafür interessieren.", type: "misc", quantity: 1, weight: 0.1, value: 35 });
+    next = { ...next, flags: [...new Set([...next.flags, "ruins-looted"])], discoveredLocations: [...new Set([...(next.discoveredLocations ?? []), "kryptakammer" as const])] };
+    return grantExperience(addLog(next, "Zwischen den Säulen findest du zwei Erzstücke und einen pulsierenden Runensplitter. Die Krypta darunter bleibt jedoch versiegelt.", "story"), 25);
+  }
+  if (command === "start-combat" && input.locationId === "kryptakammer") {
+    if (input.flags.includes("crypt-guardian-defeated")) return addLog(input, "Der steinerne Wächter ist zerfallen. Die Kammer ist still.", "system");
+    const enemy = { enemyId: "crypt-guardian", enemyName: "Runenwächter", description: "Der uralte Wächter erhebt sich. Runen glimmen auf seiner steinernen Brust.", hp: 34, maxHp: 34, armorClass: 14, attackBonus: 4, damageMin: 3, damageMax: 7, round: 1 };
+    return withLogAndTime({ ...input, combat: enemy }, "Der Boden erbebt. Der Runenwächter erwacht und stellt sich zwischen dich und das Relikt.", "combat", 1);
+  }
+  if (command === "join-faction:watch" && input.locationId === "aurelion-rathaus") {
+    // The generic faction handler below resolves this command.
+  }
+  return null;
+}
+
+function companionAssist(state: GameState): GameState {
+  if (!state.combat || !state.activeCompanionId) return state;
+  const companion = (state.companions ?? []).find((entry) => entry.id === state.activeCompanionId && entry.active);
+  if (!companion) return state;
+  const damage = Math.max(1, Math.floor(Math.random() * 4) + 1 + companion.attackBonus);
+  const enemy = state.combat;
+  const hp = Math.max(0, enemy.hp - damage);
+  const hit = addLog({ ...state, combat: { ...enemy, hp } }, `${companion.name} greift ein und verursacht ${damage} Schaden.`, "combat");
+  if (hp > 0) return hit;
+  if (enemy.enemyId === "road-bandit") return victory(hit);
+  if (enemy.enemyId === "crypt-guardian") return guardianVictory(hit);
+  return addLog({ ...hit, combat: null }, `${enemy.enemyName} wird durch den gemeinsamen Angriff besiegt.`, "combat");
+}
+
+export function performAction(input: GameState, command: string): GameState {
+  const extended = extendedAction(input, command);
+  let result = extended ?? performBaseAction(input, command);
+  if (input.combat && result.combat && result.combat.round > input.combat.round) {
+    result = companionAssist(result);
+  }
+  return result;
 }
 
 export function resolveFreeText(input: GameState, rawText: string): GameState {

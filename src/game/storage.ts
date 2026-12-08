@@ -1,7 +1,7 @@
 import type { GameState, LocationId } from "./types";
 
 const SAVE_KEY = "arkanum-save-v1";
-const LOCATIONS: LocationId[] = ["aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor", "waldpfad", "banditenlager"];
+const LOCATIONS: LocationId[] = ["aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor", "aurelion-akademie", "aurelion-werkstatt", "aurelion-rathaus", "aurelion-tempel", "waldpfad", "banditenlager", "ruinenpforte", "ruinenhalle", "kryptakammer"];
 const RACES = ["Mensch", "Elf", "Zwerg", "Ork"];
 const CLASSES = ["Krieger", "Schurke", "Magier", "Waldläufer", "Kleriker", "Barde"];
 const LOG_KINDS = ["story", "check", "combat", "quest", "system"];
@@ -47,8 +47,26 @@ export function isGameSave(value: unknown): value is GameState {
 /** Validiert fremde JSON-Dateien, bevor sie als Spielstand übernommen werden. */
 export function parseGameSave(raw: string): GameState {
   const parsed: unknown = JSON.parse(raw);
-  if (!isGameSave(parsed)) throw new Error("Die Datei enthält keinen gültigen Arkanum-Spielstand der Version 0.1.");
-  return parsed;
+  if (!isGameSave(parsed)) throw new Error("Die Datei enthält keinen gültigen Arkanum-Spielstand.");
+  const game = parsed as GameState;
+  const discoveredLocations: LocationId[] = game.discoveredLocations ?? [
+    "aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor",
+    "aurelion-akademie", "aurelion-werkstatt", "aurelion-rathaus", "aurelion-tempel",
+    "waldpfad", "banditenlager",
+    ...(game.flags.includes("ruins-discovered") ? ["ruinenpforte", "ruinenhalle", "kryptakammer"] as LocationId[] : []),
+  ];
+  return {
+    ...game,
+    companions: Array.isArray(game.companions) ? game.companions : [],
+    activeCompanionId: game.activeCompanionId ?? null,
+    skills: game.skills && typeof game.skills === "object" ? game.skills : {},
+    talents: Array.isArray(game.talents) ? game.talents : [],
+    factionReputation: game.factionReputation && typeof game.factionReputation === "object" ? game.factionReputation : {},
+    joinedFactions: Array.isArray(game.joinedFactions) ? game.joinedFactions : [],
+    professions: game.professions && typeof game.professions === "object" ? game.professions : { smithing: 0, alchemy: 0, leatherwork: 0 },
+    discoveredLocations,
+    sideQuests: game.sideQuests && typeof game.sideQuests === "object" ? game.sideQuests : {},
+  };
 }
 
 export function loadGame(): GameState | null {

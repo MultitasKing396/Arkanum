@@ -105,3 +105,21 @@ body{min-width:320px;overflow-x:hidden}
 .game-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:9px 2px 2px;color:var(--muted);font:.72rem system-ui}
 .game-toolbar>span{margin-right:auto}
 @media(max-width:640px){.start-menu{margin-top:16px}.game-toolbar{justify-content:flex-start}.game-toolbar>span{flex:1 0 100%}}
+
+
+/* Arkanum 0.7: companion, progression and world systems */
+.system-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:16px 0 24px}
+.system-card,.companion-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#1b261d,#151c16)}
+.system-card p,.companion-card p{color:var(--muted);font:.8rem/1.55 system-ui}
+.system-card small,.companion-card small{display:block;color:#9da78f;font:.72rem/1.5 system-ui;margin:8px 0}
+.system-card .small-button{margin-top:10px}
+.system-list{padding-left:20px;color:#c4c9ba;font:.8rem/1.7 system-ui}
+.skill-meter{height:6px;margin:11px 0;background:#30392e;border-radius:10px;overflow:hidden}
+.skill-meter span{display:block;height:100%;background:#c9a96b;transition:width .2s}
+.dungeon-steps{display:grid;gap:0;margin:20px 0}
+.dungeon-step{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.dungeon-step strong{color:var(--gold2);font-weight:500}
+.dungeon-step p{margin:4px 0 0;color:var(--muted);font:.76rem/1.5 system-ui}
+.step-marker{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #57634e;border-radius:50%;color:#c6cbbd;font:.75rem system-ui}
+.step-marker.complete{border-color:#9c895c;background:#34301f;color:#f0d99c}
+@media(max-width:640px){.system-grid{grid-template-columns:minmax(0,1fr)}.system-card,.companion-card{padding:13px}}

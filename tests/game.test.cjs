@@ -143,3 +143,119 @@ test("Stahlschwert und Lederharnisch können beim Händler gekauft und ausgerüs
   state = performAction(state, "buy:leather-armor");
   assert.equal(state.player.coins, 34);
 });
+
+
+test("Liva kann angeworben werden und die Beziehung wird dauerhaft geführt", () => {
+  let state = createNewGame(createRogue());
+  state = performAction(state, "travel:aurelion-schenke");
+  state = performAction(state, "talk:liva");
+  assert.ok(state.flags.includes("liva-met"));
+  state = performAction(state, "recruit:liva");
+  assert.equal(state.activeCompanionId, "liva");
+  assert.equal(state.companions.length, 1);
+  assert.equal(state.companions[0].name, "Liva Dorn");
+  state = performAction(state, "companion:bond:liva");
+  assert.equal(state.companions[0].bond, 3);
+  assert.equal(state.companions[0].trust, 2);
+});
+
+test("Fertigkeitsränge können in der Gilde durch Ausbildung steigen", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, locationId: "aurelion-gildenviertel", player: { ...state.player, coins: 100 } };
+  state = performAction(state, "train:blade");
+  assert.equal(state.skills.blade, 1);
+  assert.equal(state.player.coins, 85);
+});
+
+test("Fraktionsbeitritt kostet Münzen und erhöht den Ruf", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, locationId: "aurelion-gildenviertel" };
+  state = performAction(state, "join-faction:adventurers");
+  assert.ok(state.joinedFactions.includes("adventurers"));
+  assert.equal(state.factionReputation.adventurers, 5);
+});
+
+test("Handwerk benötigt Materialien und stellt einen Gegenstand her", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, locationId: "waldpfad" };
+  state = performAction(state, "gather:herbs");
+  state = performAction(state, "gather:herbs");
+  state = { ...state, locationId: "aurelion-werkstatt", professions: { ...state.professions, alchemy: 1 } };
+  state = performAction(state, "craft:healing-potion");
+  assert.ok(state.player.inventory.some((item) => item.id === "crafted-potion"));
+  assert.equal(state.player.inventory.find((item) => item.id === "herbs"), undefined);
+  assert.equal(state.professions.alchemy, 2);
+});
+
+test("Ruinenexpedition öffnet schrittweise den Dungeon", () => withRandom(0.75, () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, flags: ["heard-road-rumor"] };
+  state = performAction(state, "travel:aurelion-stadttor");
+  state = performAction(state, "travel:waldpfad");
+  state = performAction(state, "explore:ruins");
+  assert.ok(state.flags.includes("ruins-discovered"));
+  state = performAction(state, "travel:ruinenpforte");
+  state = performAction(state, "ruins:inspect");
+  state = performAction(state, "ruins:disarm");
+  assert.ok(state.flags.includes("ruins-trap-disarmed"));
+  state = performAction(state, "travel:ruinenhalle");
+  state = performAction(state, "ruins:loot");
+  assert.ok(state.flags.includes("ruins-looted"));
+  assert.ok(state.player.inventory.some((item) => item.id === "runensplitter"));
+  assert.ok(state.discoveredLocations.includes("kryptakammer"));
+  state = performAction(state, "travel:kryptakammer");
+  assert.equal(state.locationId, "kryptakammer");
+}));
+
+
+test("Legacy-Spielstände werden beim Laden um neue Systeme ergänzt", () => {
+  const legacy = createNewGame(createRogue());
+  delete legacy.companions;
+  delete legacy.activeCompanionId;
+  delete legacy.skills;
+  delete legacy.talents;
+  delete legacy.factionReputation;
+  delete legacy.joinedFactions;
+  delete legacy.professions;
+  delete legacy.discoveredLocations;
+  delete legacy.sideQuests;
+  const restored = parseGameSave(JSON.stringify(legacy));
+  assert.deepEqual(restored.companions, []);
+  assert.deepEqual(restored.talents, []);
+  assert.deepEqual(restored.joinedFactions, []);
+  assert.equal(restored.professions.alchemy, 0);
+  assert.ok(restored.discoveredLocations.includes("aurelion-akademie"));
+});
+
+test("Feldsanitäter verbessert die Wirkung von Heiltränken", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, player: { ...state.player, hp: 5 }, talents: ["field-medic"] };
+  state = performAction(state, "use-item:healing-potion");
+  assert.equal(state.player.hp, 15);
+});
+
+
+test("Der Runenwächter belohnt den Sieg korrekt und löst Livas persönliche Spur aus", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, locationId: "kryptakammer", flags: ["liva-recruited"], companions: [{
+    id:"liva", name:"Liva Dorn", role:"Waldläuferin", level:1, hp:16, maxHp:16, attackBonus:2, armorClass:13,
+    trust:10, bond:10, loyalty:10, active:true, goal:"Ihren Bruder finden", memories:[], equipment:["Kurzbogen"],
+  }], activeCompanionId:"liva", sideQuests:{"liva-brother":"active"} };
+  state = { ...state, combat: { enemyId:"crypt-guardian", enemyName:"Runenwächter", description:"Test", hp:1, maxHp:1, armorClass:10, attackBonus:1, damageMin:1, damageMax:1, round:1 } };
+  state = withRandom(0.99, () => performAction(state, "attack"));
+  assert.equal(state.combat, null);
+  assert.ok(state.flags.includes("crypt-guardian-defeated"));
+  assert.ok(state.player.inventory.some((item) => item.id === "heart-of-the-ruins"));
+  assert.ok(state.player.inventory.some((item) => item.id === "brother-pendant-fragment"));
+  assert.ok(state.flags.includes("liva-brother-clue"));
+  assert.equal(state.companions[0].trust, 22);
+});
+
+test("Der Runenwächter gibt bei einem Sieg ohne Liva keine Banditenquest-Belohnung", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, locationId: "kryptakammer", combat: { enemyId:"crypt-guardian", enemyName:"Runenwächter", description:"Test", hp:1, maxHp:1, armorClass:10, attackBonus:1, damageMin:1, damageMax:1, round:1 } };
+  state = withRandom(0.99, () => performAction(state, "attack"));
+  assert.ok(state.flags.includes("crypt-guardian-defeated"));
+  assert.equal(state.flags.includes("bandit-defeated"), false);
+  assert.equal(state.player.coins, 25);
+});
