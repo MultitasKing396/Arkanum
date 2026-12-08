@@ -1,6 +1,6 @@
 {
   "name": "arkanum",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,7 +10,11 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "test": "tsc --target ES2022 --module commonjs --moduleResolution node --outDir .test-build src/game/types.ts src/game/character.ts src/game/content.ts src/game/engine.ts src/game/storage.ts && node --test tests/*.test.cjs"
+    "test": "tsc --target ES2022 --module commonjs --moduleResolution node --outDir .test-build src/game/types.ts src/game/character.ts src/game/content.ts src/game/engine.ts src/game/storage.ts && node --test tests/*.test.cjs",
+    "predev": "node scripts/assemble-npc-portraits.cjs",
+    "prebuild": "node scripts/assemble-npc-portraits.cjs",
+    "pretest": "node scripts/assemble-npc-portraits.cjs",
+    "assemble:portraits": "node scripts/assemble-npc-portraits.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

@@ -62,3 +62,12 @@ Stand: 2026-12-08
 - Stadtorte erhalten eigene Szenenillustrationen statt eines einzigen wiederverwendeten Stadtmotivs.
 - Marktplatz, Gildenhaus, Schenke, Stadttor, Akademie, Schmiede, Rathaus, Tempel und Banditenlager besitzen jeweils eine eigene Licht- und Architekturkomposition.
 - Porträts und Szenen verwenden dieselbe gedämpfte, warme Fantasy-Farbwelt mit goldenen Lichtakzenten.
+
+
+## Arkanum 1.1 — Hochwertige NPC-Porträts und visuelles Finish
+- Neun individuelle, cineastisch-realistische Porträts werden als gemeinsamer, optimierter WebP-Atlas ausgeliefert.
+- NPC-, Dialog-, Begleiter- und Händleransichten verwenden dieselbe Bildquelle und eine eindeutige Sprite-Zuordnung.
+- Einheitliche 4:5-Bildrahmen verhindern verzerrte Gesichter; mobile Layouts behalten lesbare Porträtgrößen.
+- Ortsillustrationen erhalten eine feinere Licht-/Kontrastbehandlung, eine dezente Innenrahmung und bessere Tiefenwirkung.
+- Navigations- und Dialogflächen nutzen einen konsistenten Obsidian-/Bronze-Look sowie sichtbare Tastatur-Fokuszustände.
+- Die Atlasdaten werden vor Dev-Start, Tests und Build validiert und zusammengesetzt; die Spiel- und Speicherlogik bleibt unangetastet.

@@ -55,3 +55,13 @@
 - [ ] Alle neun NPC-Porträts laden in Umgebung, Dialog und Begleiteransicht.
 - [ ] Keine Porträt- oder Szenenressource liefert einen 404-Fehler.
 - [ ] iPhone: Szenen bleiben im 16:9-Bildausschnitt gut lesbar und Motive werden nicht unvorteilhaft abgeschnitten.
+
+
+## Visuelles Qualitäts-Upgrade 1.1
+- [ ] Die neun NPC-Porträts stimmen mit Mara, Orin, Seren, Liva, Kael, Bruna, Elian, Celene und Ava überein.
+- [ ] Kein Gesicht ist in NPC-Liste, Dialogfenster, Begleiterkarte oder Händlerfenster verzerrt.
+- [ ] Dialog- und Begleiterporträts bleiben auf iPhone-Breite vollständig sichtbar.
+- [ ] Alle Atlas-Ausschnitte sind richtig zugeordnet und zeigen keine Nachbarporträts.
+- [ ] Szenenrahmen, Licht-/Kontrastbehandlung und Navigation sind auf Desktop und iPhone konsistent.
+- [ ] Tastatur-Fokus ist bei Aktions- und Navigationsbuttons sichtbar.
+- [ ] Der Build erzeugt die WebP-Datei aus den versionierten Atlas-Teilen und prüft den Dateikopf.

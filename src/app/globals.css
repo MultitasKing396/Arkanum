@@ -508,3 +508,148 @@ h1,h2,h3,.scene-banner h1,.maker-heading h1{font-family:Georgia,"Times New Roman
 @keyframes trade-arrive{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:560px){.trade-backdrop{align-items:flex-end;padding:7px}.trade-modal{max-height:92dvh;border-radius:17px 17px 12px 12px;padding:15px}.trade-stock-grid{grid-template-columns:minmax(0,1fr)}.trade-stock-card{padding:10px}.trade-merchant-portrait{width:68px;height:82px}.trade-sell-row{align-items:flex-start;flex-direction:column}.trade-sell-row .small-button{width:100%}}
 @media(prefers-reduced-motion:reduce){.trade-modal{animation:none}}
+
+
+/* Arkanum 1.1 — cinematic presentation and unified portrait atlas */
+.portrait-sprite {
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  background-color: #211b16;
+}
+.npc-avatar.portrait-sprite {
+  width: 58px;
+  height: 72px;
+  border-radius: 11px;
+  border: 1px solid #b08a50;
+  box-shadow: 0 7px 18px #0008, inset 0 0 0 1px #f3d9a31a;
+}
+.dialogue-modal {
+  grid-template-columns: minmax(170px, .72fr) minmax(0, 1.28fr);
+  gap: 22px;
+  border-color: #a18450;
+  background: linear-gradient(145deg, #30271d 0%, #1a1713 58%, #131210 100%);
+}
+.dialogue-portrait.portrait-sprite {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  align-self: start;
+  border-color: #ad8b54;
+  box-shadow: 0 14px 34px #0009, inset 0 0 0 1px #f0d7a01c;
+}
+.companion-feature {
+  grid-template-columns: minmax(140px, .78fr) minmax(0, 1.22fr);
+  gap: 20px;
+  border-color: #806541;
+  background: linear-gradient(145deg, #2b241c 0%, #1c1915 58%, #171512 100%);
+  box-shadow: 0 14px 34px #0005, inset 0 1px #f0d5a013;
+}
+.companion-portrait.portrait-sprite {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  border-color: #a48655;
+  box-shadow: 0 10px 24px #0008;
+}
+.trade-merchant-portrait.portrait-sprite {
+  background-size: 300% 300%;
+  box-shadow: 0 8px 20px #0008, inset 0 0 0 1px #f0d4a01a;
+}
+.immersive-scene {
+  border-color: #826a45;
+  box-shadow: 0 26px 70px #000b, inset 0 0 0 1px #f0d9a016;
+}
+.immersive-scene::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 9px;
+  border: 1px solid #f1d6a027;
+  border-radius: 0 0 14px 14px;
+  pointer-events: none;
+}
+.immersive-scene-art {
+  filter: saturate(1.1) contrast(1.08);
+}
+.immersive-scene-heading {
+  position: relative;
+  z-index: 2;
+}
+.immersive-scene-signature {
+  z-index: 2;
+}
+.immersive-scene-shade {
+  background:
+    linear-gradient(180deg, #080a0b22 0%, #090a0b09 24%, #090a0bdc 100%),
+    linear-gradient(90deg, #090a0b79 0%, transparent 76%);
+}
+.main-navigation {
+  border: 1px solid #816943;
+  background: linear-gradient(155deg, #30271eec, #151411f2 72%);
+  box-shadow: 0 16px 42px #000b, inset 0 1px #f5dfb21a;
+  backdrop-filter: blur(18px);
+}
+.main-nav-item {
+  border-radius: 12px;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+.main-nav-item:focus-visible,
+.game-action:focus-visible,
+.primary-button:focus-visible,
+.small-button:focus-visible,
+.text-action:focus-visible {
+  outline: 2px solid #e1bd76;
+  outline-offset: 3px;
+}
+.npc-row {
+  transition: background .18s ease, border-color .18s ease;
+}
+.npc-row:hover {
+  background: linear-gradient(90deg, #d2a85a0d, transparent);
+}
+.dialogue-modal,
+.trade-modal {
+  box-shadow: 0 30px 90px #000d, inset 0 1px #f4ddb41a;
+}
+@media (max-width: 760px) {
+  .companion-feature {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .companion-portrait.portrait-sprite {
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+  .dialogue-modal {
+    grid-template-columns: minmax(145px, .72fr) minmax(0, 1.28fr);
+    gap: 15px;
+  }
+}
+@media (max-width: 520px) {
+  .companion-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .companion-portrait.portrait-sprite {
+    width: min(100%, 160px);
+    height: auto;
+    aspect-ratio: 4 / 5;
+    margin: 0 auto;
+  }
+  .dialogue-modal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dialogue-portrait.portrait-sprite {
+    width: min(100%, 150px);
+    height: auto;
+    aspect-ratio: 4 / 5;
+    margin: 0 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .npc-row,
+  .main-nav-item {
+    transition: none;
+  }
+}
