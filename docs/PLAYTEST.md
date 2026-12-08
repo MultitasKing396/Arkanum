@@ -29,6 +29,17 @@
 
 Die App wird über HTTPS bereitgestellt. Öffne sie in Safari und nutze **Teilen → Zum Home-Bildschirm**, um Arkanum wie eine Web-App zu starten. Beim ersten Laden ist eine Internetverbindung erforderlich. Nach dem Laden versucht der Service Worker, die Startseite und die benötigten statischen Dateien offline verfügbar zu halten. Der Spielstand wird lokal in Safari gespeichert.
 
+## Zusätzliche Tests in 0.8
+
+- Liva und Kael zu unterschiedlichen Tageszeiten antreffen und rekrutieren.
+- Beide Begleiter gleichzeitig aktivieren; den Höchstwert von zwei prüfen.
+- Waffen und Rüstungen aus dem Rucksack übertragen und wieder ablegen.
+- Präzisionsschuss (Liva) und Schildstoß (Kael) im Kampf auslösen.
+- Beziehungen und Erinnerungen durch Gespräche sowie persönliche Quests verändern.
+- Markttag, Nacht und NPC-Aufenthaltszeiten vergleichen.
+- Freie Eingaben testen und prüfen, dass nur verfügbare Engine-Aktionen ausgeführt werden.
+- Alte Spielstände importieren und Begleiter-Migration kontrollieren.
+
 ## Bekannte Grenzen
 
-Dies ist ein früher Singleplayer-Prototyp. Freie Texteingaben werden noch nicht von einem echten KI-Spielleiter interpretiert. Begleiter, zusätzliche Stadtviertel, weitere Quests, echte dynamische NPC-Erinnerungen, Datenbanksynchronisierung und Cloud-Speicherung sind noch nicht implementiert.
+Der Intent-Interpreter arbeitet lokal und regelbasiert. Ein externes generatives Sprachmodell ist nicht angeschlossen. NPC-Zeitpläne, Marktpreise und Ereignisse sind deterministische Regeln; es gibt noch keine autonome Hintergrundsimulation. Cloud-Speicherung und geräteübergreifende Synchronisierung sind nicht aktiv.
