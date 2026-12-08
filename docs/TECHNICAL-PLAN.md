@@ -32,7 +32,28 @@ Ein erzählerisches, reaktives Fantasy-Rollenspiel als mobile-first Web-App. Die
 6. Die Erzählung beschreibt das Ergebnis.
 7. Der Spielstand wird gespeichert.
 
-## Nächste Entwicklungsstufen
+## Umgesetzter Stand 0.8
+- Begleiter tragen eigene Waffen und Rüstungen; Ausrüstung kann aus dem Spielerinventar übertragen und zurückgegeben werden.
+- Liva und Kael besitzen individuelle, engine-validierte Spezialangriffe.
+- Begleiter-Spielstände werden tiefer validiert und Legacy-Daten erhalten Standardwerte.
+- NPC-Tagesroutinen, Erinnerungen und Beziehungsreaktionen sind aktiv.
+- Weltzeit, Markttage, Tagesereignisse und dynamische Händlerpreise sind regelbasiert.
+- Freie Texteingaben werden lokal auf erlaubte Engine-Aktionen abgebildet; unbekannte Absichten verändern den Zustand nicht.
+- Die UI zeigt Begleiter-Ausrüstung und Fähigkeiten.
+
+## Grenzen und nächste Entwicklungsstufen
+Ein echter generativer KI-Spielleiter und autonome NPC-Agenten benötigen einen vertrauenswürdigen Serverdienst. Das aktuelle Next.js-Projekt exportiert eine statische Website für GitHub Pages; Modellschlüssel dürfen nicht in den Client eingebaut werden. Vor einer Modellintegration ist ein separater API-Proxy mit Authentifizierung, Rate-Limits, Schema-Validierung und Kostenkontrolle bereitzustellen.
+
+### 0.9 – servergestützter KI-Spielleiter
+- Backend-Adapter für ein externes Sprachmodell, ohne Schlüssel im Browser
+- strukturierte Vorschläge, Schema-Validierung und Allowlist vorhandener Engine-Aktionen
+- Dialogkontext aus Queststatus, NPC-Beziehungen und jüngsten Erinnerungen
+- Tests gegen Prompt-Injection, erfundene Items und unzulässige Zustandsänderungen
+
+### 1.0 – persistente Welt und NPC-Agenten
+- Ereigniswarteschlange und zeitversetzte NPC-Entscheidungen
+- Fraktionsziele, Vorräte, Beziehungen und sichtbare Weltfolgen
+- optionale Datenbankpersistenz und Synchronisierung
 
 ### 0.2 – stabiler Kern
 - Engine in isolierte, unit-testbare Module teilen
