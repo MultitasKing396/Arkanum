@@ -1,0 +1,77 @@
+import type { GameAction, LocationId } from "./types";
+
+export const LOCATIONS: Record<LocationId, { name: string; district: string; description: string; mood: string }> = {
+  "aurelion-grossmarkt": {
+    name: "Aurelions Großmarkt", district: "Mittlerer Ring · Großmarktviertel",
+    description: "Das Herz des mittleren Rings pulsiert im Takt der Stadt. Zwischen bunten Marktständen, Karren und steinernen Arkaden handeln Menschen, Elfen, Zwerge und Orks Seite an Seite. Der Duft von frisch gebackenem Brot mischt sich mit Gewürzen und dem Rauch kleiner Kohlebecken.",
+    mood: "Ein geschäftiger Morgen liegt über dem Platz.",
+  },
+  "aurelion-gildenviertel": {
+    name: "Das Gildenhaus", district: "Mittlerer Ring · Gildenviertel",
+    description: "Über dem Eingang des massiven Fachwerkhauses hängt ein Schild mit gekreuztem Schwert und Wanderstab. Drinnen riecht es nach Leder, Pergament und altem Holz. Abenteurer vergleichen Karten, während am Brett neue Aufträge befestigt werden.",
+    mood: "Stimmengewirr und das Klirren von Ausrüstung erfüllen den Raum.",
+  },
+  "aurelion-schenke": {
+    name: "Zum Kupfernen Fuchs", district: "Äußerer Ring · Schankviertel",
+    description: "Die Schenke ist warm und gut besucht. Reisende sitzen an schweren Holztischen, ein Kamin knistert und hinter dem Tresen poliert die Wirtin Gläser. Hier werden Neuigkeiten oft schneller verbreitet als auf dem Markt.",
+    mood: "Ein guter Ort, um zuzuhören.",
+  },
+  "aurelion-stadttor": {
+    name: "Osttor von Aurelion", district: "Äußerer Ring · Stadttor",
+    description: "Das Osttor wird von zwei breiten Wachtürmen flankiert. Händlerkarren warten auf die Kontrolle, während jenseits der Mauern Felder und bewaldete Hügel liegen. Ein ausgefahrener Weg führt nach Osten in den Wald.",
+    mood: "Die Wachen wirken aufmerksam, aber nicht unfreundlich.",
+  },
+  waldpfad: {
+    name: "Der alte Waldpfad", district: "Außerhalb Aurelions · Östlicher Wald",
+    description: "Der gepflasterte Weg geht in einen schmalen Pfad über. Hohe Buchen filtern das Morgenlicht, feuchtes Laub bedeckt den Boden. Zwischen den Stämmen zeichnen sich Spuren ab, die vor kurzem vom Weg abgekommen sind.",
+    mood: "Der Wald ist ruhig. Beinahe zu ruhig.",
+  },
+  banditenlager: {
+    name: "Banditenlager", district: "Östlicher Wald · Verlassener Steinbruch",
+    description: "Zwischen alten Felswänden stehen hastig errichtete Unterstände. Ein kleines Feuer glimmt, Kisten und Säcke liegen unter einer Plane. Mindestens ein Bewaffneter hält Wache.",
+    mood: "Hier solltet ihr nicht unvorbereitet auftreten.",
+  },
+};
+
+export const NPCS = [
+  { id: "mara", name: "Mara Eisenblatt", role: "Gildenmeisterin", locationId: "aurelion-gildenviertel" as LocationId, initials: "ME", description: "Ruhig, erfahren und schwer zu beeindrucken.", greeting: "Du bist neu hier. Wenn du Arbeit suchst, habe ich vielleicht etwas für dich." },
+  { id: "orin", name: "Orin Kupferhand", role: "Händler", locationId: "aurelion-grossmarkt" as LocationId, initials: "OK", description: "Ein wortgewandter Händler mit wachem Blick.", greeting: "Sieh dich ruhig um. Gute Ware findet immer ein gutes Zuhause." },
+  { id: "seren", name: "Seren Vahl", role: "Stadtwache", locationId: "aurelion-stadttor" as LocationId, initials: "SV", description: "Eine aufmerksame Torwache.", greeting: "Der Weg nach Osten ist frei. Im Wald gab es zuletzt allerdings Ärger." },
+  { id: "liva", name: "Liva Dorn", role: "Reisende", locationId: "aurelion-schenke" as LocationId, initials: "LD", description: "Eine erschöpfte Reisende mit staubigem Mantel.", greeting: "Ich kam über den Ostweg. Dort draußen stimmt etwas nicht." },
+];
+
+export const ACTIONS: Record<LocationId, GameAction[]> = {
+  "aurelion-grossmarkt": [
+    { id: "market-search", label: "Marktstände erkunden", description: "Halte Ausschau nach nützlichen Dingen und Neuigkeiten.", command: "market" },
+    { id: "market-trade", label: "Mit Orin handeln", description: "Sprich mit dem Händler über seine Waren.", command: "talk:orin" },
+    { id: "market-potion", label: "Heiltrank kaufen · 12 M", description: "Ein kleiner Vorrat für gefährliche Wege.", command: "buy:potion" },
+    { id: "market-bread", label: "Proviant kaufen · 3 M", description: "Zwei Stück Reisebrot für unterwegs.", command: "buy:bread" },
+    { id: "market-guild", label: "Zum Gildenviertel", description: "Das Gildenhaus liegt nur wenige Straßen entfernt.", command: "travel:aurelion-gildenviertel", variant: "primary" },
+    { id: "market-inn", label: "Zur Schenke", description: "Im Kupfernen Fuchs sammeln sich Reisende.", command: "travel:aurelion-schenke" },
+    { id: "market-gate", label: "Zum Osttor", description: "Am Tor beginnt die Straße aus der Stadt.", command: "travel:aurelion-stadttor" },
+  ],
+  "aurelion-gildenviertel": [
+    { id: "guild-board", label: "Auftragsbrett ansehen", description: "Prüfe, welche Arbeit die Gilde anbietet.", command: "quest-board", variant: "primary" },
+    { id: "guild-mara", label: "Mit Mara sprechen", description: "Die Gildenmeisterin scheint dich zu erwarten.", command: "talk:mara" },
+    { id: "guild-market", label: "Zurück zum Großmarkt", command: "travel:aurelion-grossmarkt" },
+  ],
+  "aurelion-schenke": [
+    { id: "inn-liva", label: "Mit Liva sprechen", description: "Die Reisende scheint etwas auf dem Herzen zu haben.", command: "talk:liva", variant: "primary" },
+    { id: "inn-rumor", label: "Den Gesprächen lauschen", description: "Versuche, interessante Gerüchte aufzuschnappen.", command: "rumor" },
+    { id: "inn-market", label: "Zum Großmarkt", command: "travel:aurelion-grossmarkt" },
+  ],
+  "aurelion-stadttor": [
+    { id: "gate-seren", label: "Mit der Wache sprechen", command: "talk:seren" },
+    { id: "gate-forest", label: "Den Waldpfad betreten", description: "Der Ostweg führt in den Wald.", command: "travel:waldpfad", variant: "primary" },
+    { id: "gate-market", label: "Zurück zum Großmarkt", command: "travel:aurelion-grossmarkt" },
+  ],
+  waldpfad: [
+    { id: "forest-tracks", label: "Spuren untersuchen", description: "Untersuche die Abdrücke im feuchten Boden.", command: "tracks", variant: "primary" },
+    { id: "forest-camp", label: "Zum Steinbruch schleichen", description: "Ein schmaler Pfad führt zu einem Lager.", command: "travel:banditenlager" },
+    { id: "forest-return", label: "Zurück zum Osttor", command: "travel:aurelion-stadttor" },
+  ],
+  banditenlager: [
+    { id: "camp-fight", label: "Den Wachposten stellen", description: "Der Bandit hat dich bemerkt. Bereite dich auf einen Kampf vor.", command: "start-combat", variant: "danger" },
+    { id: "camp-sneak", label: "Dich vorsichtig zurückziehen", command: "travel:waldpfad" },
+  ],
+};
