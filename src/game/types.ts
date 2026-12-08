@@ -11,7 +11,7 @@ export interface Attributes {
 export interface InventoryItem {
   id: string; name: string; description: string;
   type: "weapon" | "armor" | "consumable" | "quest" | "misc";
-  quantity: number; weight: number; heal?: number;
+  quantity: number; weight: number; value?: number; heal?: number;
   attackBonus?: number; defenseBonus?: number; equipped?: boolean;
 }
 export interface PlayerCharacter {

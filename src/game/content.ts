@@ -45,6 +45,8 @@ export const ACTIONS: Record<LocationId, GameAction[]> = {
     { id: "market-search", label: "Marktstände erkunden", description: "Halte Ausschau nach nützlichen Dingen und Neuigkeiten.", command: "market" },
     { id: "market-trade", label: "Mit Orin handeln", description: "Sprich mit dem Händler über seine Waren.", command: "talk:orin" },
     { id: "market-potion", label: "Heiltrank kaufen · 12 M", description: "Ein kleiner Vorrat für gefährliche Wege.", command: "buy:potion" },
+    { id: "market-sword", label: "Stahlschwert kaufen · 36 M", description: "Eine zuverlässige Klinge mit verbessertem Angriffswert.", command: "buy:iron-sword" },
+    { id: "market-armor", label: "Lederharnisch kaufen · 30 M", description: "Leichter Schutz, der deine Rüstungsklasse erhöht.", command: "buy:leather-armor" },
     { id: "market-bread", label: "Proviant kaufen · 3 M", description: "Zwei Stück Reisebrot für unterwegs.", command: "buy:bread" },
     { id: "market-guild", label: "Zum Gildenviertel", description: "Das Gildenhaus liegt nur wenige Straßen entfernt.", command: "travel:aurelion-gildenviertel", variant: "primary" },
     { id: "market-inn", label: "Zur Schenke", description: "Im Kupfernen Fuchs sammeln sich Reisende.", command: "travel:aurelion-schenke" },

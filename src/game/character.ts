@@ -66,13 +66,13 @@ export function createCharacter(name: string, race: Race, classOrigin: ClassOrig
   };
   const weapon: InventoryItem = {
     id: "starter-weapon", name: weaponName[classOrigin], description: "Deine verlässliche Startwaffe.",
-    type: "weapon", quantity: 1, weight: 1.5, attackBonus: classOrigin === "Krieger" ? 2 : 1, equipped: true,
+    type: "weapon", quantity: 1, weight: 1.5, value: 18, attackBonus: classOrigin === "Krieger" ? 2 : 1, equipped: true,
   };
   const inventory: InventoryItem[] = [
     weapon,
-    { id: "travel-clothes", name: "Reisekleidung", description: "Robuste Kleidung für den Weg.", type: "armor", quantity: 1, weight: 2, defenseBonus: 1, equipped: true },
-    { id: "bread", name: "Reisebrot", description: "Ein einfaches, sättigendes Brot. Stellt bei Verwendung 2 LP wieder her.", type: "consumable", quantity: 2, weight: 0.3, heal: 2 },
-    { id: "healing-potion", name: "Heiltrank", description: "Stellt 8 Lebenspunkte wieder her.", type: "consumable", quantity: 1, weight: 0.5, heal: 8 },
+    { id: "travel-clothes", name: "Reisekleidung", description: "Robuste Kleidung für den Weg.", type: "armor", quantity: 1, weight: 2, value: 10, defenseBonus: 1, equipped: true },
+    { id: "bread", name: "Reisebrot", description: "Ein einfaches, sättigendes Brot. Stellt bei Verwendung 2 LP wieder her.", type: "consumable", quantity: 2, weight: 0.3, value: 2, heal: 2 },
+    { id: "healing-potion", name: "Heiltrank", description: "Stellt 8 Lebenspunkte wieder her.", type: "consumable", quantity: 1, weight: 0.5, value: 8, heal: 8 },
   ];
   return {
     name: name.trim(), race, classOrigin, level: 1, xp: 0, attributes,

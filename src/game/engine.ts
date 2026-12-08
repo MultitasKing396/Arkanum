@@ -92,6 +92,31 @@ function playerAttack(state: GameState): GameState {
   return enemyTurn(next);
 }
 
+function equipItem(state: GameState, itemId: string): GameState {
+  if (state.combat) return addLog(state, "Während eines Kampfes kannst du deine Ausrüstung nicht wechseln.", "system");
+  const item = state.player.inventory.find((entry) => entry.id === itemId && entry.quantity > 0);
+  if (!item || (item.type !== "weapon" && item.type !== "armor")) return addLog(state, "Diesen Gegenstand kannst du nicht ausrüsten.", "system");
+  const wasEquipped = !!item.equipped;
+  const inventory = state.player.inventory.map((entry) => {
+    if (entry.id === itemId) return { ...entry, equipped: !wasEquipped };
+    if (entry.type === item.type) return { ...entry, equipped: false };
+    return entry;
+  });
+  return addLog({ ...state, player: { ...state.player, inventory } }, wasEquipped ? `${item.name} abgelegt.` : `${item.name} ausgerüstet.`, "system");
+}
+
+function sellItem(state: GameState, itemId: string): GameState {
+  if (state.combat) return addLog(state, "Während eines Kampfes kannst du nichts verkaufen.", "system");
+  const item = state.player.inventory.find((entry) => entry.id === itemId && entry.quantity > 0);
+  if (!item || item.type === "quest" || item.equipped) return addLog(state, "Diesen Gegenstand kannst du hier nicht verkaufen. Questgegenstände und ausgerüstete Dinge bleiben bei dir.", "system");
+  if (state.locationId !== "aurelion-grossmarkt") return addLog(state, "Verkaufen kannst du deine Waren nur bei Orin auf dem Großmarkt.", "system");
+  const unitValue = Math.max(1, Math.floor((item.value ?? 4) / 2));
+  const inventory = item.quantity > 1
+    ? state.player.inventory.map((entry) => entry.id === itemId ? { ...entry, quantity: entry.quantity - 1 } : entry)
+    : state.player.inventory.filter((entry) => entry.id !== itemId);
+  return withLogAndTime({ ...state, player: { ...state.player, inventory, coins: state.player.coins + unitValue } }, `Du verkaufst ${item.name} für ${unitValue} Münzen.`, "system", 2);
+}
+
 function consumeItem(state: GameState, itemId: string): GameState {
   const item = state.player.inventory.find((entry) => entry.id === itemId && entry.type === "consumable" && entry.quantity > 0);
   if (!item || !item.heal) return addLog(state, "Diesen Gegenstand kannst du gerade nicht verwenden.", "system");
@@ -216,20 +241,23 @@ export function performAction(input: GameState, command: string): GameState {
   if (command.startsWith("talk:")) return handleTalk(input, command.slice(5));
   if (command.startsWith("buy:")) {
     if (input.locationId !== "aurelion-grossmarkt") return addLog(input, "Hier gibt es keinen Händler, bei dem du das kaufen kannst.", "system");
-    const kind = command.slice(4);
-    const price = kind === "potion" ? 12 : kind === "bread" ? 3 : 0;
-    if (!price) return addLog(input, "Diese Ware ist nicht verfügbar.", "system");
-    if (input.player.coins < price) return addLog(input, `Du hast nicht genug Münzen. Die Ware kostet ${price} M.`, "system");
-    const item = kind === "potion"
-      ? { id: "healing-potion", name: "Heiltrank", description: "Stellt 8 Lebenspunkte wieder her.", type: "consumable" as const, weight: 0.5, heal: 8 }
-      : { id: "bread", name: "Reisebrot", description: "Ein einfaches Brot. Stellt 2 LP wieder her.", type: "consumable" as const, weight: 0.3, heal: 2 };
-    const existing = input.player.inventory.find((entry) => entry.id === item.id);
-    const quantity = kind === "bread" ? 2 : 1;
+    const stock = {
+      potion: { price: 12, item: { id: "healing-potion", name: "Heiltrank", description: "Stellt 8 Lebenspunkte wieder her.", type: "consumable" as const, weight: 0.5, value: 8, heal: 8 }, quantity: 1 },
+      bread: { price: 3, item: { id: "bread", name: "Reisebrot", description: "Ein einfaches Brot. Stellt 2 LP wieder her.", type: "consumable" as const, weight: 0.3, value: 2, heal: 2 }, quantity: 2 },
+      "iron-sword": { price: 36, item: { id: "iron-sword", name: "Stahlschwert", description: "Eine gut ausbalancierte Klinge. Angriff +3.", type: "weapon" as const, weight: 2.2, value: 36, attackBonus: 3 }, quantity: 1 },
+      "leather-armor": { price: 30, item: { id: "leather-armor", name: "Lederharnisch", description: "Gehärtetes Leder. Verteidigung +2.", type: "armor" as const, weight: 4, value: 30, defenseBonus: 2 }, quantity: 1 },
+    } as const;
+    const offer = stock[command.slice(4) as keyof typeof stock];
+    if (!offer) return addLog(input, "Diese Ware ist nicht verfügbar.", "system");
+    if (input.player.coins < offer.price) return addLog(input, `Du hast nicht genug Münzen. Die Ware kostet ${offer.price} M.`, "system");
+    const existing = input.player.inventory.find((entry) => entry.id === offer.item.id);
     const inventory = existing
-      ? input.player.inventory.map((entry) => entry.id === item.id ? { ...entry, quantity: entry.quantity + quantity } : entry)
-      : [...input.player.inventory, { ...item, quantity }];
-    return withLogAndTime({ ...input, player: { ...input.player, coins: input.player.coins - price, inventory } }, `Du kaufst ${kind === "bread" ? "zwei Stück Reisebrot" : "einen Heiltrank"} für ${price} Münzen.`, "system", 2);
+      ? input.player.inventory.map((entry) => entry.id === offer.item.id ? { ...entry, quantity: entry.quantity + offer.quantity } : entry)
+      : [...input.player.inventory, { ...offer.item, quantity: offer.quantity }];
+    return withLogAndTime({ ...input, player: { ...input.player, coins: input.player.coins - offer.price, inventory } }, `Du kaufst ${offer.quantity > 1 ? "zwei Stück Reisebrot" : offer.item.name} für ${offer.price} Münzen.`, "system", 2);
   }
+  if (command.startsWith("equip:")) return equipItem(input, command.slice(6));
+  if (command.startsWith("sell:")) return sellItem(input, command.slice(5));
   if (command.startsWith("use-item:")) return consumeItem(input, command.slice(9));
   if (command === "quest-board") {
     if (input.locationId !== "aurelion-gildenviertel") return addLog(input, "Das Auftragsbrett befindet sich im Gildenhaus.", "system");

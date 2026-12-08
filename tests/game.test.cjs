@@ -106,3 +106,40 @@ test("Auftragsbrett und Spuren können nur am richtigen Ort untersucht werden", 
   assert.match(board.logs.at(-1)?.text ?? "", /Gildenhaus/);
   assert.match(tracks.logs.at(-1)?.text ?? "", /keine verwertbaren Spuren/);
 });
+
+test("Ausrüstung wechseln aktualisiert Waffe und Rüstung exklusiv", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, player: { ...state.player, inventory: [...state.player.inventory,
+    { id: "spare-sword", name: "Stahlschwert", description: "Test", type: "weapon", quantity: 1, weight: 2, attackBonus: 3 },
+    { id: "spare-armor", name: "Lederharnisch", description: "Test", type: "armor", quantity: 1, weight: 4, defenseBonus: 2 },
+  ] } };
+  state = performAction(state, "equip:spare-sword");
+  assert.equal(state.player.inventory.find((item) => item.id === "starter-weapon").equipped, false);
+  assert.equal(state.player.inventory.find((item) => item.id === "spare-sword").equipped, true);
+  state = performAction(state, "equip:spare-armor");
+  assert.equal(state.player.inventory.find((item) => item.id === "spare-armor").equipped, true);
+});
+
+test("Großmarkt verkauft Ausrüstung und verhindert den Verkauf ausgerüsteter Gegenstände", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, player: { ...state.player, inventory: [...state.player.inventory,
+    { id: "old-sword", name: "Altes Schwert", description: "Test", type: "weapon", quantity: 1, weight: 2, value: 20 },
+  ] } };
+  const rejected = performAction(state, "sell:starter-weapon");
+  assert.equal(rejected.player.coins, state.player.coins);
+  state = performAction(state, "sell:old-sword");
+  assert.equal(state.player.coins, 35);
+  assert.ok(!state.player.inventory.some((item) => item.id === "old-sword"));
+});
+
+test("Stahlschwert und Lederharnisch können beim Händler gekauft und ausgerüstet werden", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, player: { ...state.player, coins: 100 } };
+  state = performAction(state, "buy:iron-sword");
+  assert.equal(state.player.coins, 64);
+  assert.ok(state.player.inventory.some((item) => item.id === "iron-sword"));
+  state = performAction(state, "equip:iron-sword");
+  assert.equal(state.player.inventory.find((item) => item.id === "iron-sword").equipped, true);
+  state = performAction(state, "buy:leather-armor");
+  assert.equal(state.player.coins, 34);
+});
