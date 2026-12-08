@@ -259,3 +259,27 @@ test("Der Runenwächter gibt bei einem Sieg ohne Liva keine Banditenquest-Belohn
   assert.equal(state.flags.includes("bandit-defeated"), false);
   assert.equal(state.player.coins, 25);
 });
+
+
+test("Handel: Heiltrank und Reisebrot können gekauft werden", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, player: { ...state.player, coins: 20 } };
+  state = performAction(state, "buy:potion");
+  assert.equal(state.player.coins, 8);
+  assert.equal(state.player.inventory.find((item) => item.id === "healing-potion").quantity, 1);
+  state = performAction(state, "buy:bread");
+  assert.equal(state.player.coins, 5);
+  assert.equal(state.player.inventory.find((item) => item.id === "bread").quantity, 2);
+});
+
+test("Handel: Kauf wird außerhalb des Großmarkts verweigert und bei zu wenig Münzen abgelehnt", () => {
+  let state = createNewGame(createRogue());
+  state = { ...state, locationId: "aurelion-schenke", player: { ...state.player, coins: 100 } };
+  const away = performAction(state, "buy:iron-sword");
+  assert.equal(away.player.coins, 100);
+  assert.ok(!away.player.inventory.some((item) => item.id === "iron-sword"));
+  state = { ...state, locationId: "aurelion-grossmarkt", player: { ...state.player, coins: 5 } };
+  const poor = performAction(state, "buy:iron-sword");
+  assert.equal(poor.player.coins, 5);
+  assert.ok(!poor.player.inventory.some((item) => item.id === "iron-sword"));
+});

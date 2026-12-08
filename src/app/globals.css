@@ -123,3 +123,13 @@ body{min-width:320px;overflow-x:hidden}
 .step-marker{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #57634e;border-radius:50%;color:#c6cbbd;font:.75rem system-ui}
 .step-marker.complete{border-color:#9c895c;background:#34301f;color:#f0d99c}
 @media(max-width:640px){.system-grid{grid-template-columns:minmax(0,1fr)}.system-card,.companion-card{padding:13px}}
+
+
+/* Großmarkt-Handel */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:18px 0 26px}
+.shop-item{padding:16px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#202a20,#151c16);min-width:0}
+.shop-item h2{font-size:1rem;margin:0 0 7px;color:var(--gold2)}
+.shop-item p{font-size:.82rem;line-height:1.55;color:var(--muted);min-height:42px}
+.shop-price{white-space:nowrap;color:#e3c88e;font-size:1rem}
+.shop-item .small-button{margin-top:8px;width:100%}
+@media(max-width:640px){.shop-grid{grid-template-columns:1fr}.shop-item p{min-height:0}}
