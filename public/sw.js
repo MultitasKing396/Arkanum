@@ -1,10 +1,22 @@
-const CACHE_NAME = "arkanum-shell-v1";
+const CACHE_NAME = "arkanum-shell-v2";
 const ROOT_URL = new URL("./", self.location.href).toString();
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.add(ROOT_URL);
+    const response = await fetch(ROOT_URL);
+    const html = await response.clone().text();
+    await cache.put(ROOT_URL, response.clone());
+
+    const assetPaths = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)]
+      .map((match) => match[1])
+      .filter((path) => !path.startsWith("data:") && !path.startsWith("mailto:"));
+    const assetUrls = [...new Set(assetPaths.map((path) => new URL(path, ROOT_URL).toString()))]
+      .filter((url) => new URL(url).origin === self.location.origin);
+
+    await Promise.all(assetUrls.map(async (url) => {
+      try { await cache.add(url); } catch { /* Optional metadata assets may fail independently. */ }
+    }));
     await self.skipWaiting();
   })());
 });
