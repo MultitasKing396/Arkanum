@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Arkanum – Königreich Artemis",
+  "short_name": "Arkanum",
+  "description": "Ein erzählerisches Fantasy-Rollenspiel in Aurelion.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0c100d",
+  "theme_color": "#0c100d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
