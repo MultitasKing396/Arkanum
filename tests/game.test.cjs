@@ -415,3 +415,10 @@ test("Der dynamische Markttagspreis wird beim Kauf tatsächlich abgezogen",()=>{
  let state=createNewGame(createRogue());state={...state,day:6,hour:12,player:{...state.player,coins:100}};
  state=performAction(state,"buy:iron-sword");assert.equal(state.player.coins,68);assert.ok(state.player.inventory.some((item)=>item.id==="iron-sword"));
 });
+
+
+test("Runenecho schaltet eine verborgene Akademie-Aufgabe frei und belohnt ihre Lösung",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-akademie",hour:10,player:{...state.player,inventory:[...state.player.inventory,{id:"runensplitter",name:"Runensplitter",description:"Test",type:"misc",quantity:1,weight:.1}]}};
+ state=performAction(state,"talk:elian");assert.equal(state.sideQuests["academy-echo"],"active");
+ state=withRandom(.99,()=>performAction(state,"quest:academy:decode"));assert.equal(state.sideQuests["academy-echo"],"complete");assert.ok(state.flags.includes("academy-echo-complete"));assert.ok(state.player.inventory.some((item)=>item.id==="echo-crystal"));assert.equal(state.factionReputation.academy,3);
+});
