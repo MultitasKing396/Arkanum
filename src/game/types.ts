@@ -24,6 +24,9 @@ export interface CompanionState {
   hp: number; maxHp: number; attackBonus: number; armorClass: number;
   trust: number; bond: number; loyalty: number; active: boolean; experience?: number;
   goal: string; memories: string[]; equipment: string[];
+  equippedItems?: InventoryItem[];
+  abilities?: string[];
+  condition?: "ready" | "wounded" | "downed";
 }
 export interface PlayerCharacter {
   name: string; race: Race; classOrigin: ClassOrigin; level: number; xp: number;
