@@ -19,3 +19,15 @@
 - [ ] Spielstand als JSON exportieren.
 - [ ] Exportdatei erneut importieren und Charakter/Inventar/Quest prüfen.
 - [ ] Ungültige JSON-Datei wird abgewiesen, ohne aktuellen Stand zu überschreiben.
+- [ ] Alte Begleiter-Spielstände ohne typed equipment/abilities/condition werden migriert.
+- [ ] Ungültige Begleiterwerte und unbekannte Fähigkeiten werden beim Import abgewiesen.
+- [ ] Waffen und Rüstungen können aus dem Rucksack an Begleiter übertragen werden.
+- [ ] Ersetzte Begleiter-Ausrüstung kehrt in den Rucksack zurück.
+- [ ] Begleiter-Ausrüstung kann abgelegt werden.
+- [ ] Livas Präzisionsschuss und Kaels Schildstoß prüfen Trefferwurf und gegnerische RK.
+- [ ] Begleiter mit 0 LP unterstützen den Kampf nicht.
+- [ ] Freie Texteingaben lösen ausschließlich bekannte, verfügbare Engine-Aktionen aus.
+- [ ] Unbekannte Texteingaben verändern keine Spielwerte.
+- [ ] NPC-Tageszeiten, Markttag, Ratssitzung und Nachtzustand prüfen.
+- [ ] iPhone: Ausrüstungs- und Fähigkeitsaktionen bleiben bedienbar.
+- [ ] Regression: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`.
