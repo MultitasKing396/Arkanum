@@ -9,8 +9,9 @@ const roll = (sides = 20) => Math.floor(Math.random() * sides) + 1;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 export function createNewGame(player: GameState["player"]): GameState {
+  const preparedPlayer = { ...player, inventory: player.inventory.map((item) => (item.type === "weapon" || item.type === "armor") ? { ...item, durability: item.durability ?? 100, maxDurability: item.maxDurability ?? 100 } : item) };
   return {
-    version: 1, player, locationId: "aurelion-grossmarkt", day: 1, hour: 8, minute: 0,
+    version: 1, player: preparedPlayer, locationId: "aurelion-grossmarkt", day: 1, hour: 8, minute: 0,
     flags: [], questStatus: "not-started", combat: null, difficulty: "normal",
     companions: [], activeCompanionId: null, skills: Object.fromEntries(SKILLS.map((skill) => [skill.id, 0])), talents: [], npcRelations: {}, npcMemories: {},
     factionReputation: Object.fromEntries(FACTIONS.map((faction) => [faction.id, 0])), joinedFactions: [],

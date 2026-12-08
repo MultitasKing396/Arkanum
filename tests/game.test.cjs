@@ -405,3 +405,13 @@ test("Reparatur und Runenverzauberung verändern Ausrüstung nur am richtigen Or
  state={...state,locationId:"aurelion-akademie",player:{...state.player,inventory:[...state.player.inventory,{id:"runensplitter",name:"Runensplitter",description:"Test",type:"misc",quantity:1,weight:.1}]}};
  state=performAction(state,"enchant:test-blade");assert.equal(state.player.inventory.find((item)=>item.id==="test-blade").attackBonus,3);assert.equal(state.player.inventory.find((item)=>item.id==="test-blade").enchanted,true);
 });
+
+
+test("NPC-Gespräche speichern Begegnungen und erhöhen die Beziehung",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-schenke"};state=performAction(state,"talk:liva");
+ assert.equal(state.npcRelations.liva,1);assert.equal(state.npcMemories.liva.length,1);assert.match(state.npcMemories.liva[0],/Tag 1/);
+});
+test("Der dynamische Markttagspreis wird beim Kauf tatsächlich abgezogen",()=>{
+ let state=createNewGame(createRogue());state={...state,day:6,hour:12,player:{...state.player,coins:100}};
+ state=performAction(state,"buy:iron-sword");assert.equal(state.player.coins,68);assert.ok(state.player.inventory.some((item)=>item.id==="iron-sword"));
+});
