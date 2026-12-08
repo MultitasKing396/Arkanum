@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   title: "Arkanum — Ein Abenteuer im Königreich Artemis",
   description: "Ein erzählerisches Fantasy-Rollenspiel. Beginne dein Abenteuer in Aurelion.",
   applicationName: "Arkanum",
-  manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg" },
+  manifest: "./manifest.webmanifest",
+  icons: { icon: "./icon.svg" },
 };
 
 export const viewport: Viewport = {
