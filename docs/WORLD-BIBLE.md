@@ -28,3 +28,9 @@ Die Akademie Aurelions lehrt Elementar-, Heil-, Illusions-, Natur-, arkane, Besc
 Artemis ist eine parlamentarische Monarchie mit gemischtem Parlament, begrenztem königlichem Vetorecht und unabhängigen Gerichten. Die Stadtführung Aurelions wird eingesetzt. Stadtwache und königliche Garde haben getrennte Zuständigkeiten.
 
 Wichtige Fraktionen: Abenteurergilde, Händlergilde, Söldnergilde, Diebesgilde, Magierakademie, Stadtwache, königliche Spione, religiöse Orden und Graumähnen. Ihre Autonomie ist begrenzt; Konflikte werden ereignisgesteuert statt als permanente Großsimulation abgebildet.
+
+## Simulationsregeln in 0.8
+NPCs folgen definierten Tagesroutinen und können abhängig von Uhrzeit und Ort angesprochen werden. Gespräche erhöhen Beziehungen und speichern begrenzte chronologische Erinnerungen. Händlerpreise reagieren auf Fraktionsruf, Markttage und einzelne Tageszeiten. Ereignisse wie Markttag, Ratssitzung und Abendbetrieb werden aus Weltzeit und Wochentag abgeleitet. Diese Systeme sind deterministische Spielregeln, keine autonomen KI-Agenten; sie werden bei Spielaktionen bzw. UI-Abfragen ausgewertet.
+
+## Begleiter
+Liva Dorn ist Waldläuferin und Kundschafterin; ihre Suche nach ihrem Bruder verbindet ihre Geschichte mit den östlichen Ruinen. Ihre Signaturfähigkeit ist der Präzisionsschuss. Kael Varr ist Söldner und Frontkämpfer; sein Schildstoß spiegelt seine defensive Ausbildung. Beide können eigene Waffen und Rüstungen aus dem Spielerinventar erhalten. Vertrauen, Bindung und Loyalität wachsen durch gemeinsame Erlebnisse, Gespräche und Training.
