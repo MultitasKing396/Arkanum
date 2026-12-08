@@ -1,4 +1,4 @@
-# Regelkern
+# Regelkern – Arkanum 0.8
 
 ## Proben
 - Wurf: W20 + Attributsmodifikator + Fertigkeitsrang.
