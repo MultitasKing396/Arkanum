@@ -474,10 +474,11 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     if (input.locationId !== "aurelion-gildenviertel" || getNpcLocation("mara", input.hour) !== input.locationId || input.questStatus !== "active" || input.flags.includes("goods-found")) return addLog(input, "Mara nimmt den Auftrag nur während ihrer Dienstzeit im Gildenhaus zurück.", "system");
     return addLog({ ...input, questStatus: "complete", flags: [...new Set([...input.flags, "delivery-confessed"])], factionReputation: { ...(input.factionReputation ?? {}), adventurers: (input.factionReputation?.adventurers ?? 0) - 1 } }, "Du gestehst Mara, dass du die Lieferung nicht finden konntest. Sie nimmt den Auftrag zurück, wird dir aber vorerst weniger vertrauen.", "quest");
   }
-  if (command === "companion:train:liva") {
-    const current = companions.find((entry) => entry.id === "liva");
-    if (!current || input.locationId !== "aurelion-gildenviertel" || input.player.coins < 30) return addLog(input, "Liva kann nur im Gildenhaus trainieren. Die gemeinsame Ausbildung kostet 30 Münzen.", "system");
-    return addLog({ ...input, player: { ...input.player, coins: input.player.coins - 30 }, companions: companions.map((entry) => entry.id === "liva" ? { ...entry, level: entry.level + 1, maxHp: entry.maxHp + 3, hp: Math.min(entry.maxHp + 3, entry.hp + 3), attackBonus: entry.attackBonus + 1, loyalty: Math.min(entry.loyalty + 3, 100), memories: [...entry.memories, "Ihr habt gemeinsam im Gildenhaus trainiert."].slice(-12) } : entry) }, "Liva trainiert mit dir. Ihre Kampffähigkeiten und ihre Loyalität wachsen.", "system");
+  if (command.startsWith("companion:train:")) {
+    const id = command.slice("companion:train:".length);
+    const current = companions.find((entry) => entry.id === id);
+    if (!current || input.locationId !== "aurelion-gildenviertel" || input.player.coins < 30) return addLog(input, "Begleiter können im Gildenhaus trainieren. Die gemeinsame Ausbildung kostet 30 Münzen.", "system");
+    return addLog({ ...input, player: { ...input.player, coins: input.player.coins - 30 }, companions: companions.map((entry) => entry.id === id ? { ...entry, level: entry.level + 1, maxHp: entry.maxHp + 3, hp: Math.min(entry.maxHp + 3, entry.hp + 3), attackBonus: entry.attackBonus + 1, loyalty: Math.min(entry.loyalty + 3, 100), memories: [...entry.memories, "Ihr habt gemeinsam im Gildenhaus trainiert."].slice(-12) } : entry) }, `${current.name} trainiert mit dir. Kampffähigkeiten und Loyalität wachsen.`, "system");
   }
   if (command.startsWith("repair:")) {
     if (input.locationId !== "aurelion-werkstatt") return addLog(input, "Ausrüstung kann nur in den Werkhöfen der Zünfte repariert werden.", "system");

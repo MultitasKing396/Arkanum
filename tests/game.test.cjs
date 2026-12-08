@@ -422,3 +422,20 @@ test("Runenecho schaltet eine verborgene Akademie-Aufgabe frei und belohnt ihre 
  state=performAction(state,"talk:elian");assert.equal(state.sideQuests["academy-echo"],"active");
  state=withRandom(.99,()=>performAction(state,"quest:academy:decode"));assert.equal(state.sideQuests["academy-echo"],"complete");assert.ok(state.flags.includes("academy-echo-complete"));assert.ok(state.player.inventory.some((item)=>item.id==="echo-crystal"));assert.equal(state.factionReputation.academy,3);
 });
+
+
+test("Gruppe: Liva und Kael können gemeinsam rekrutiert und aktiviert werden",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-schenke",hour:19,flags:["liva-met","kael-met"],player:{...state.player,coins:100}};
+ state=performAction(state,"recruit:liva");state=performAction(state,"recruit:kael");
+ assert.equal(state.companions.length,2);assert.deepEqual(state.activeCompanionIds,["liva","kael"]);assert.equal(state.companions.filter((companion)=>companion.active).length,2);
+ state=performAction(state,"companion:toggle:liva");assert.deepEqual(state.activeCompanionIds,["kael"]);assert.equal(state.activeCompanionId,"kael");
+ state={...state,locationId:"aurelion-gildenviertel"};state=performAction(state,"companion:train:kael");assert.equal(state.companions.find((companion)=>companion.id==="kael").level,2);
+});
+test("Zwei aktive Begleiter greifen nach einem Spielerzug beide ein",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-schenke",hour:19,flags:["liva-met","kael-met"]};
+ state=performAction(state,"recruit:liva");state=performAction(state,"recruit:kael");
+ state={...state,combat:{enemyId:"test",enemyName:"Testgegner",description:"Test",hp:180,maxHp:180,armorClass:1,attackBonus:0,damageMin:1,damageMax:1,round:1}};
+ state=withRandom(.99,()=>performAction(state,"attack"));
+ assert.ok(state.logs.some((entry)=>entry.text.includes("Liva Dorn greift ein")));
+ assert.ok(state.logs.some((entry)=>entry.text.includes("Kael Varr greift ein")));
+});
