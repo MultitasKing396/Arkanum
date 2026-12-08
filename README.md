@@ -13,6 +13,7 @@ Der erste vertikale Spielabschnitt enthält:
 - D20-Erkundungsproben und kontextabhängige Aktionen
 - Quest „Die verschwundene Lieferung“ mit Spurensuche, Kampf, Fund und Abgabe
 - Rundenbasierten Kampf mit Angriff, Verteidigung, Heiltrank und Flucht
+- Klassenspezifische Kampfzauber für Magier und Kleriker mit Mana-Kosten
 - Charakterblatt, Inventar, Auftragsbuch, Karte und Chronik
 - Automatisches Speichern im Browser (localStorage)
 
