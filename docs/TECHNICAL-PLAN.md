@@ -1,4 +1,4 @@
-# Arkanum – technischer Entwicklungsplan
+# Arkanum 0.8 – technischer Stand und weiterer Entwicklungsplan
 
 ## Produktziel
 Ein erzählerisches, reaktives Fantasy-Rollenspiel als mobile-first Web-App. Die Spielwelt soll glaubwürdig auf Entscheidungen reagieren, ohne eine vollständige Welt in Echtzeit simulieren zu müssen.
