@@ -279,7 +279,7 @@ function performBaseAction(input: GameState, command: string): GameState {
       const damage = roll(6) + Math.max(0, attributeModifier(input.player.attributes[attribute]));
       const effects = [...(input.combat.effects ?? []).filter((effect) => effect.id !== "bleed"), { id: "bleed", name: "Blutung", turns: 2, damagePerTurn: 2 }];
       const hp = Math.max(0, input.combat.hp - damage);
-      let next = addLog({ ...paid, combat: { ...input.combat, hp, effects, round: input.combat.round + 1 } }, `Dein verwundender Schlag trifft für ${damage} Schaden. Der Gegner beginnt zu bluten.`, "combat");
+      const next = addLog({ ...paid, combat: { ...input.combat, hp, effects, round: input.combat.round + 1 } }, `Dein verwundender Schlag trifft für ${damage} Schaden. Der Gegner beginnt zu bluten.`, "combat");
       if (hp <= 0) return input.combat.enemyId === "crypt-guardian" ? guardianVictory(next) : victory(next);
       return enemyTurn(next);
     }
