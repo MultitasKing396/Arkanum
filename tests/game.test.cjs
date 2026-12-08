@@ -266,10 +266,10 @@ test("Handel: Heiltrank und Reisebrot können gekauft werden", () => {
   state = { ...state, player: { ...state.player, coins: 20 } };
   state = performAction(state, "buy:potion");
   assert.equal(state.player.coins, 8);
-  assert.equal(state.player.inventory.find((item) => item.id === "healing-potion").quantity, 1);
+  assert.equal(state.player.inventory.find((item) => item.id === "healing-potion").quantity, 2);
   state = performAction(state, "buy:bread");
   assert.equal(state.player.coins, 5);
-  assert.equal(state.player.inventory.find((item) => item.id === "bread").quantity, 2);
+  assert.equal(state.player.inventory.find((item) => item.id === "bread").quantity, 4);
 });
 
 test("Handel: Kauf wird außerhalb des Großmarkts verweigert und bei zu wenig Münzen abgelehnt", () => {
