@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   description: "Ein erzählerisches Fantasy-Rollenspiel. Beginne dein Abenteuer in Aurelion.",
   applicationName: "Arkanum",
   manifest: "./manifest.webmanifest",
-  icons: { icon: "./icon.svg" },
+  icons: { icon: "./icon.svg", apple: "./apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Arkanum", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
