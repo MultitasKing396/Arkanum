@@ -1,59 +1,40 @@
 # Arkanum – UI-Designsystem und Umbauplan
 
-Stand: 2026-12-08  
-Ziel: Mobile-first Redesign für iPhone mit Desktop-Anpassung.
+Stand: 2026-12-08
 
 ## Verbindliche Designentscheidungen
-
 - Dark Fantasy trifft modernes Konsolen-RPG.
 - Farben: Obsidian/Schwarz (#111112), dunkles Metall (#29251F), Antikgold (#B89552), Elfenbein (#E8DFC9); Dunkelrot für Gefahr, Waldgrün für Erfolg/Heilung.
 - Typografie: elegante Serifenschrift für Titel, moderne Systemschrift für Lesetexte und Zahlen.
-- Bildsprache: realistisch und cineastisch; individuelle Orts-Artworks, Charakterportraits und Gegenstandssymbole.
-- Informationsfelder: dunkle Flächen mit feinen goldenen Rahmen.
-- Navigation: fünf feste Bereiche – Welt, Abenteuer, Held, Inventar, Gemeinschaft. Einstellungen über das Zahnrad im Kopfbereich.
-- Unterbereiche:
-  - Welt: Weltkarte, Erkundung
-  - Abenteuer: Abenteuer-Dashboard, Quests, Chronik
-  - Held: Charakter, Talente
-  - Inventar: Rucksack, Handel, Handwerk
-  - Gemeinschaft: Begleiter, Fraktionen
-- Startbildschirm im Spiel: Abenteuer-Dashboard mit aktuellem Ort, aktiver Quest, Charakterstatus, Ereignissen und kontextuellen Aktionen.
-- Charakter: 3D-/Charakterdarstellung und Portraits; Inventar mit Raster und Detailansicht.
-- Weltkarte: Welt-, Regional- und Ortsansichten; Landschaft grundsätzlich sichtbar, Geheimnisse und wichtige Informationen werden entdeckt.
+- Bildsprache: eigens gestaltete cineastische SVG-Artworks und Charakterportraits; weitere hochwertige individuelle Grafiken werden pro Spielbereich ergänzt.
+- Navigation: fünf feste Bereiche – Welt, Abenteuer, Held, Inventar, Gemeinschaft. Einstellungen über das Zahnrad.
+- Unterbereiche: Welt (Karte, Erkundung); Abenteuer (Dashboard, Quests, Chronik); Held (Charakter, Talente); Inventar (Rucksack, Handel, Handwerk); Gemeinschaft (Begleiter, Fraktionen).
+- Startseite: Abenteuer-Dashboard mit Ort, aktiver Quest, Charakterstatus, Ereignissen und kontextuellen Aktionen.
+- Charakter: Heldenillustration, Attribute, Erfahrung, Werte und Ausrüstungsslots.
+- Inventar: Raster, Kategorien, Gegenstandsdetails und Aktionen. Seltenheitsfarben sind vorbereitet; die vorhandenen Gegenstände haben aktuell keine Seltenheitsdaten und werden ehrlich als gewöhnlich dargestellt.
+- Weltkarte: illustrierte Welt-, Regional- und Ortsansichten; unbekannte Geheimnisse werden nicht künstlich vorweggenommen.
 - Kampf: taktische Oberfläche; normale Aktionen zurückhaltend, kritische Treffer und Spezialfähigkeiten stärker inszeniert.
 - Begleiter: Portrait, Hintergrund, Vertrauen, Bindung, Loyalität, Erinnerungen und persönliche Quests.
-- NPC-Dialoge: klassisches Portrait- und Antwortfenster.
-- Handel/Handwerk: einheitliche Designsprache, aber getrennte Funktionslayouts.
-- Talente: drei große Pfade mit freischaltbaren Fähigkeiten.
-- Quests: Haupt-, Neben-, Begleiter-, Fraktions- und dynamische Weltquests mit langfristigen Konsequenzen.
-- Musik: dynamisch nach Stadt, Wildnis, Dungeon, Kampf und Bosskampf; getrennte Lautstärkeregler.
-- Niederlagen: erzählerische Folgen wie Bewusstlosigkeit, Gefangennahme oder alternative Ereignisse nur, wenn Engine und Questlogik sie unterstützen.
-- Speicher: automatische und manuelle Speicherung, mehrere Slots; Export/Import beibehalten.
-- Schwierigkeit: Einfach, Normal, Schwer, Legendär; während des Spiels veränderbar.
-- Mobile: natürliche Inhalts-Scrollbereiche, feste untere Navigation, sichere Touchflächen und Safe-Area-Unterstützung.
+- NPC-Dialoge: klassisches Portrait- und Gesprächsfenster; Dialogaktionen bleiben an die vorhandene Engine gebunden.
+- Handel/Handwerk: einheitliche Designsprache mit getrennten Funktionslayouts.
+- Talente: vorhandene Skill- und Talentdaten bilden die spielmechanische Grundlage; keine erfundenen Knoten.
+- Quests: vorhandene Haupt- und Begleiterquestzustände mit Fortschrittsanzeige; neue Questtypen werden nicht vorgetäuscht.
+- Sound: dynamische Musik nach Spielsituation ist konzeptionell festgelegt, benötigt aber noch Audioassets und Playerintegration.
+- Niederlagen: erzählerische Folgen nur, wenn Engine und Questlogik sie unterstützen.
+- Speicher: bestehende automatische Speicherung, Export/Import und getrennte normale/Entwickler-Spielstände bleiben erhalten. Mehrere vollwertige Slots erfordern eine separate Persistenzerweiterung.
+- Schwierigkeit: Einfach, Normal, Schwer, Legendär; Regelwirkung benötigt Engine-Erweiterung und wird nicht als bereits aktiv ausgegeben.
+- Mobile: natürliche Inhalts-Scrollbereiche, feste untere Navigation, Touchflächen und Safe-Area-Unterstützung.
+
+## Phasenstatus
+- Phase 1: Design-Tokens, Fünf-Punkte-Navigation, Unterbereiche, Ortskopf, Statuskarten und drei Ortsillustrationen veröffentlicht.
+- Weitere UI-Oberflächen: Charakter-/Ausrüstungsbildschirm, Inventarraster, Gegenstandsdetails, Questjournal, illustrierte Kartenhierarchie, NPC-Dialogfenster, Begleiterportraits und cineastisches Kampffeld.
+- Weitere Aufgaben: echte 3D-Modelle, hochauflösende fotorealistische Artworks, detaillierte Karten für jede Region, Audioassets/Player, Mehrfach-Speicherplätze und Engine-gestützte Schwierigkeitsgrade.
 
 ## Technische Leitplanken
-
-1. Spiel-Engine bleibt Quelle der Wahrheit für alle Spielregeln und Zustandsänderungen.
-2. UI-Redesign darf weder Spielmechaniken noch Save-Datenformate ohne explizite Notwendigkeit verändern.
-3. Bestehende Spielstände, Import/Export und separater Entwicklerspielstand müssen erhalten bleiben.
-4. Jeder Hauptbereich wird einzeln umgebaut und getestet.
-5. Keine Platzhalter-Aktionen: Jeder sichtbare Button muss eine echte Funktion auslösen.
-6. Erst iPhone-Layout, anschließend Tablet/Desktop.
-7. Keine PRs; Änderungen direkt auf main, mit CI-Prüfung vor Veröffentlichung.
-
-## Phasen
-
-1. Bestandsaufnahme, Design-Tokens und Navigation/Dashboard.
-2. Charakter, Talente, Ausrüstung und Inventar.
-3. Weltkarte, Ortsansichten und Erkundung.
-4. Quests, Chronik und NPC-Dialoge.
-5. Begleiter, Fraktionen, Handel und Handwerk.
-6. Kampfoberfläche, Animationen und Sound.
-7. Einstellungen, Schwierigkeitsgrade und mehrere Speicherplätze.
-8. Mobile QA, Regressionstests und Veröffentlichung.
-
-## Umsetzungsstatus
-
-- Phase 1 gestartet: Design-Tokens, feste Fünf-Punkte-Navigation, Unterbereiche, minimaler Ortskopf, dynamische Statuskarten und drei originale SVG-Ortsillustrationen.
-- Noch offen: vollständige Bildschirm-Redesigns, Portraits, Gegenstandsgrafiken, Musik-/Sound-Assets, Schwierigkeitsgrad- und Mehrfach-Speicherlogik.
+1. Die Engine bleibt Quelle der Wahrheit.
+2. Keine Änderung der Spielfortschrittslogik im reinen UI-Redesign.
+3. Bestehende Spielstände, Import/Export und Entwicklerspielstand bleiben kompatibel.
+4. Jeder Bildschirm wird einzeln getestet.
+5. Keine Platzhalter-Aktionen; sichtbare Buttons führen reale Aktionen aus.
+6. iPhone zuerst, danach Tablet/Desktop.
+7. Direkt auf main ohne Pull Requests; Regressionstests, Type-Check und Build vor Deployment.
