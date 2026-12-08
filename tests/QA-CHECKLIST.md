@@ -1,4 +1,4 @@
-# Manuelle QA-Checkliste für Arkanum 0.1
+# Manuelle QA-Checkliste für Arkanum 0.8
 
 - [ ] Neue Figur mit gültigem Namen erstellen.
 - [ ] Das 27-Punkte-Budget darf nicht überschritten werden.
