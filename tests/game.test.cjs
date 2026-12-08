@@ -284,7 +284,7 @@ test("Handel: Kauf wird außerhalb des Großmarkts verweigert und bei zu wenig M
   assert.ok(!poor.player.inventory.some((item) => item.id === "iron-sword"));
 });
 
-\ntest("Nicht-Kampfaktionen verändern Begleiter und Talente während eines Kampfes nicht", () => {
+test("Nicht-Kampfaktionen verändern Begleiter und Talente während eines Kampfes nicht", () => {
   const companion = {
     id: "liva", name: "Liva Dorn", role: "Waldläuferin", level: 1,
     hp: 18, maxHp: 18, attackBonus: 2, armorClass: 12,
