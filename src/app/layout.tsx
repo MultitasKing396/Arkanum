@@ -5,6 +5,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Arkanum — Ein Abenteuer im Königreich Artemis",
   description: "Ein erzählerisches Fantasy-Rollenspiel. Beginne dein Abenteuer in Aurelion.",
+  applicationName: "Arkanum",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg" },
 };
 
 export const viewport: Viewport = {
@@ -13,6 +16,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
+  themeColor: "#0c100d",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
