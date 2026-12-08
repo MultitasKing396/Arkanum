@@ -42,7 +42,7 @@ function enemyTurn(state: GameState, defended = false): GameState {
   const armor = 10 + attributeModifier(state.player.attributes.dexterity) +
     (state.player.inventory.find((i) => i.equipped && i.type === "armor")?.defenseBonus ?? 0);
   const die = roll();
-  if (die === 20 || die + state.combat.attackBonus >= armor) {
+  if (die === 20 || (die !== 1 && die + state.combat.attackBonus >= armor)) {
     const damage = Math.max(1, roll(state.combat.damageMax - state.combat.damageMin + 1) + state.combat.damageMin - 1 - (defended ? 2 : 0));
     const hp = Math.max(0, state.player.hp - damage);
     let next = addLog({ ...state, player: { ...state.player, hp } }, `Der Wegelagerer trifft${defended ? " trotz deiner Deckung" : ""} und verursacht ${damage} Schaden.`, "combat");
