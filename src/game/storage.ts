@@ -36,6 +36,7 @@ export function isGameSave(value: unknown): value is GameState {
   if (!Array.isArray(player.inventory) || !player.inventory.every((item) => isRecord(item) &&
     typeof item.id === "string" && typeof item.name === "string" && isFiniteNumber(item.quantity) &&
     isFiniteNumber(item.weight) && ["weapon", "armor", "consumable", "quest", "misc"].includes(String(item.type)))) return false;
+  if (value.companions !== undefined && (!Array.isArray(value.companions) || !value.companions.every((c) => isRecord(c) && typeof c.id === "string" && typeof c.name === "string" && isFiniteNumber(c.level) && isFiniteNumber(c.hp) && isFiniteNumber(c.maxHp) && isFiniteNumber(c.attackBonus) && isFiniteNumber(c.armorClass) && isFiniteNumber(c.trust) && isFiniteNumber(c.bond) && isFiniteNumber(c.loyalty) && typeof c.active === "boolean" && typeof c.goal === "string" && Array.isArray(c.memories) && c.memories.every((m) => typeof m === "string") && Array.isArray(c.equipment) && c.equipment.every((e) => typeof e === "string") && (c.equippedItems === undefined || (Array.isArray(c.equippedItems) && c.equippedItems.every((item) => isRecord(item) && typeof item.id === "string" && ["weapon", "armor"].includes(String(item.type)) && isFiniteNumber(item.quantity) && isFiniteNumber(item.weight)))) && (c.abilities === undefined || (Array.isArray(c.abilities) && c.abilities.every((a) => ["precision-shot", "shield-bash"].includes(String(a))))) && (c.condition === undefined || ["ready", "wounded", "downed"].includes(String(c.condition)))))) return false;
   if (value.combat !== null && (!isRecord(value.combat) ||
     typeof value.combat.enemyId !== "string" || typeof value.combat.enemyName !== "string" ||
     !isFiniteNumber(value.combat.hp) || !isFiniteNumber(value.combat.maxHp) ||
@@ -59,7 +60,7 @@ export function parseGameSave(raw: string): GameState {
   return {
     ...game,
     difficulty: game.difficulty ?? "normal",
-    companions: Array.isArray(game.companions) ? game.companions : [],
+    companions: Array.isArray(game.companions) ? game.companions.map((c) => ({ ...c, equippedItems: Array.isArray(c.equippedItems) ? c.equippedItems : [], abilities: Array.isArray(c.abilities) ? c.abilities : c.id === "liva" ? ["precision-shot"] : c.id === "kael" ? ["shield-bash"] : [], condition: c.condition ?? (c.hp <= 0 ? "downed" : c.hp < c.maxHp ? "wounded" : "ready") })) : [],
     activeCompanionId: game.activeCompanionId ?? null,
     activeCompanionIds: Array.isArray(game.activeCompanionIds) ? game.activeCompanionIds.filter((id) => typeof id === "string").slice(0, 2) : game.activeCompanionId ? [game.activeCompanionId] : [],
     skills: game.skills && typeof game.skills === "object" ? game.skills : {},
