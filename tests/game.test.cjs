@@ -392,8 +392,8 @@ test("Questentscheidung: ehrliche Rückgabe und heimliche Verwertung haben unter
  const selfish=performAction(state,"quest:delivery:keep");assert.ok(selfish.flags.includes("delivery-kept"));assert.equal(selfish.player.coins,state.player.coins+18);assert.equal(selfish.factionReputation.merchants,-5);
 });
 test("Dynamische Tagesroutinen verschieben NPCs zwischen Aurelioner Orten",()=>{
- const {getNpcLocation,getMarketPrice,getWorldEvent}=require("../.test-build/world-systems.js");assert.equal(getNpcLocation("liva",9),"aurelion-schenke");assert.equal(getNpcLocation("liva",14),"aurelion-grossmarkt");assert.equal(getNpcLocation("liva",19),"aurelion-schenke");
- const state={day:6,hour:12,factionReputation:{merchants:10}};assert.ok(getMarketPrice(state,"bread",10)<10);assert.match(getWorldEvent(state).title,/Markttag/);
+ const {getNpcLocation,getMarketPrice,getWorldEvent,getWorldSimulationSnapshot}=require("../.test-build/world-systems.js");assert.equal(getNpcLocation("liva",9),"aurelion-schenke");assert.equal(getNpcLocation("liva",14),"aurelion-grossmarkt");assert.equal(getNpcLocation("liva",19),"aurelion-schenke");
+ const state={day:6,hour:12,factionReputation:{merchants:10}};assert.ok(getMarketPrice(state,"bread",10)<10);assert.match(getWorldEvent(state).title,/Markttag/);assert.equal(getWorldSimulationSnapshot(state).marketDay,true);
 });
 test("Verwundender Schlag verursacht über Folgerunden Blutungsschaden",()=>{
  let state=createNewGame(createRogue());state={...state,player:{...state.player,mana:10},combat:{enemyId:"test",enemyName:"Testgegner",description:"Test",hp:40,maxHp:40,armorClass:1,attackBonus:0,damageMin:1,damageMax:1,round:1}};
