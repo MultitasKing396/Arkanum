@@ -51,18 +51,22 @@ function grantExperience(input: GameState, amount: number): GameState {
 }
 
 function enemyTurn(state: GameState, defended = false): GameState {
-  if (!state.combat) return state;
-  const effects = state.combat.effects ?? [];
+  const initialCombat = state.combat;
+  if (!initialCombat) return state;
+  let nextState = state;
+  const effects = initialCombat.effects ?? [];
   if (effects.length) {
     const damage = effects.reduce((sum, effect) => sum + effect.damagePerTurn, 0);
-    const hp = Math.max(0, state.combat.hp - damage);
+    const hp = Math.max(0, initialCombat.hp - damage);
     const remaining = effects.map((effect) => ({ ...effect, turns: effect.turns - 1 })).filter((effect) => effect.turns > 0);
-    state = addLog({ ...state, combat: { ...state.combat, hp, effects: remaining } }, `${effects.map((effect) => effect.name).join(" und ")} verursacht ${damage} Schaden.`, "combat");
-    if (hp <= 0) return state.combat.enemyId === "crypt-guardian" ? guardianVictory(state) : victory(state);
+    nextState = addLog({ ...state, combat: { ...initialCombat, hp, effects: remaining } }, `${effects.map((effect) => effect.name).join(" und ")} verursacht ${damage} Schaden.`, "combat");
+    if (hp <= 0) return initialCombat.enemyId === "crypt-guardian" ? guardianVictory(nextState) : victory(nextState);
   }
-  const armor = 10 + attributeModifier(state.player.attributes.dexterity) +
-    (state.player.inventory.find((i) => i.equipped && i.type === "armor")?.defenseBonus ?? 0);
-  const difficulty = state.difficulty ?? "normal";
+  const combat = nextState.combat!;
+  const armorItem = nextState.player.inventory.find((item) => item.equipped && item.type === "armor");
+  const armorBonus = (armorItem?.defenseBonus ?? 0) * ((armorItem?.durability ?? 100) < 20 ? 0.5 : 1);
+  const armor = 10 + attributeModifier(nextState.player.attributes.dexterity) + armorBonus;
+  const difficulty = nextState.difficulty ?? "normal";
   const tuning = {
     easy: { attack: -2, damage: -2 },
     normal: { attack: 0, damage: 0 },
@@ -70,20 +74,19 @@ function enemyTurn(state: GameState, defended = false): GameState {
     legendary: { attack: 3, damage: 2 },
   }[difficulty];
   const die = roll();
-  if (die === 20 || (die !== 1 && die + state.combat.attackBonus + tuning.attack >= armor)) {
-    const baseDamage = roll(state.combat.damageMax - state.combat.damageMin + 1) + state.combat.damageMin - 1;
+  if (die === 20 || (die !== 1 && die + combat.attackBonus + tuning.attack >= armor)) {
+    const baseDamage = roll(combat.damageMax - combat.damageMin + 1) + combat.damageMin - 1;
     const damage = Math.max(1, baseDamage + tuning.damage - (defended ? 2 : 0));
-    const hp = Math.max(0, state.player.hp - damage);
-    const armorItem = state.player.inventory.find((item) => item.equipped && item.type === "armor");
-    const inventory = armorItem ? state.player.inventory.map((item) => item.id === armorItem.id ? { ...item, durability: Math.max(0, (item.durability ?? 100) - 1) } : item) : state.player.inventory;
-    let next = addLog({ ...state, player: { ...state.player, hp, inventory } }, `${state.combat.enemyName} trifft${defended ? " trotz deiner Deckung" : ""} dich und verursacht ${damage} Schaden.`, "combat");
+    const hp = Math.max(0, nextState.player.hp - damage);
+    const inventory = armorItem ? nextState.player.inventory.map((item) => item.id === armorItem.id ? { ...item, durability: Math.max(0, (item.durability ?? 100) - 1) } : item) : nextState.player.inventory;
+    let next = addLog({ ...nextState, player: { ...nextState.player, hp, inventory } }, `${combat.enemyName} trifft${defended ? " trotz deiner Deckung" : ""} dich und verursacht ${damage} Schaden.`, "combat");
     if (hp <= 0) {
       next = { ...next, player: { ...next.player, hp: 1 }, combat: null, locationId: "aurelion-stadttor" };
       next = addLog(next, "Deine Kräfte schwinden. Eine Patrouille findet dich später bewusstlos am Weg. Du kommst mit dem Schrecken davon und erwachst am Osttor mit 1 LP.", "system");
     }
     return next;
   }
-  return addLog(state, "Der Säbel des Wegelagerers verfehlt dich knapp.", "combat");
+  return addLog(nextState, `${combat.enemyName} verfehlt dich knapp.`, "combat");
 }
 
 function victory(state: GameState): GameState {
