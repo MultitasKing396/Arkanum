@@ -203,7 +203,7 @@ export default function Home() {
         <span className="brand-mark">✦</span>
         <div><span className="top-kicker">KÖNIGREICH ARTEMIS</span><strong>{currentLocation.name}</strong></div>
       </div>
-      <button className="icon-button" aria-label="Einstellungen öffnen" onClick={() => setTab("Einstellungen")}>
+      <button className="icon-button" aria-label="Einstellungen öffnen" onClick={() => setTab(tab === "Einstellungen" ? "Abenteuer" : "Einstellungen")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg>
       </button>
     </header>
@@ -254,11 +254,11 @@ export default function Home() {
     {tab === "Einstellungen" && <section className="content-card"><h1>Einstellungen</h1>
       <div className="setting-row"><div><strong>Spielmenü</strong><p>Zurück zum Startbildschirm oder den separaten Entwicklerspielstand öffnen.</p></div><div className="item-actions"><button className="small-button" onClick={() => setShowStartMenu(true)}>Startmenü</button>{gameMode === "normal" ? <button className="small-button" onClick={openDeveloperMode}>Entwicklermodus öffnen</button> : <button className="small-button" onClick={() => { setGame(loadGame()); setGameMode("normal"); setShowStartMenu(false); }}>Normales Spiel laden</button>}</div></div>
       <div className="setting-row"><div><strong>Lokaler Spielstand</strong><p>Automatische Speicherung auf diesem Gerät ist aktiv.</p></div><span className="tag">Gespeichert</span></div><div className="setting-row"><div><strong>Sicherung exportieren</strong><p>Lade deinen Charakter, das Inventar und den Questfortschritt als JSON-Datei herunter.</p></div><button className="small-button" onClick={exportSave}>Exportieren</button></div><div className="setting-row"><div><strong>Sicherung importieren</strong><p>Stelle einen zuvor exportierten Arkanum-Spielstand auf diesem Gerät wieder her.</p><input className="file-input" type="file" accept=".json,application/json" onChange={(event) => importSave(event.currentTarget.files?.[0])} /></div></div>{saveNotice && <div className="system-message">{saveNotice}</div>}<div className="setting-row"><div><strong>Neues Abenteuer beginnen</strong><p>Der aktuelle Charakter und Verlauf werden gelöscht.</p></div><button className="danger-button" onClick={() => setShowResetConfirm(true)}>Spielstand löschen</button></div>{showResetConfirm && <div className="system-message"><p>Den gesamten Spielstand wirklich löschen?</p><button className="danger-button" onClick={resetAdventure}>Ja, löschen</button> <button className="small-button" onClick={() => setShowResetConfirm(false)}>Abbrechen</button></div>}<p className="hint">KI-Dialoge, Cloud-Speicherung und geräteübergreifende Spielstände sind noch nicht angeschlossen. Der Prototyp funktioniert ohne Konto und API-Schlüssel.</p></section>}
-    {tab !== "Einstellungen" && <nav className="main-navigation" aria-label="Hauptnavigation">
+    <nav className="main-navigation" aria-label="Hauptnavigation">
       {NAV_ITEMS.map((item) => <button key={item.id} className="main-nav-item" aria-pressed={activeSection === item.id} onClick={() => setTab(SECTION_TABS[item.id][0])}>
         <NavigationIcon name={item.id}/><span>{item.label}</span>
       </button>)}
-    </nav>}
+    </nav>
     <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS</footer>
   </main>;
 }
