@@ -18,5 +18,13 @@ Der 0.1-Prototyp nutzt rundenbasierten Kampf mit Angriff, Verteidigung, Heiltran
 ## Ressourcen
 Lebenspunkte und Mana. Die Erholung ist in 0.1 vereinfacht; eine Rast außerhalb von Kämpfen stellt beide Ressourcen vollständig wieder her.
 
-## Wirtschaft
-Einheitliche Währung: Münzen (M), ganzzahlig. Dynamische Händlerpreise sind für eine spätere Version vorgesehen.
+## Begleiter
+- Höchstens zwei Begleiter können gleichzeitig aktiv sein.
+- Begleiter besitzen eigene LP, RK, Angriffswert, Erfahrung, Loyalität, Erinnerungen und Ausrüstung.
+- Waffen und Rüstungen werden aus dem Spielerinventar übertragen; beim Ablegen gehen sie zurück in den Rucksack.
+- Liva besitzt Präzisionsschuss, Kael Schildstoß. Beide Fähigkeiten verwenden einen W20-Angriffswurf gegen die gegnerische RK; eine natürliche 1 verfehlt, eine natürliche 20 trifft kritisch.
+- Ausgerüstete Waffenboni werden zusätzlich zum persönlichen Angriffswert berücksichtigt.
+- Begleiterdaten werden beim Import validiert; ältere Spielstände erhalten sichere Standardwerte.
+
+## Weltzeit und Wirtschaft
+Die Weltzeit läuft in Spielminuten. NPC-Aufenthaltsorte folgen Tagesroutinen. Markttage treten an jedem sechsten Spieltag zwischen 08:00 und 18:00 Uhr auf; Ereignisse und Händlerpreise werden aus Tag, Uhrzeit und Ruf berechnet. Die Simulation ist ereignisorientiert und nicht als permanente Echtzeit-Weltsimulation ausgeführt.
