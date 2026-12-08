@@ -283,3 +283,33 @@ test("Handel: Kauf wird außerhalb des Großmarkts verweigert und bei zu wenig M
   assert.equal(poor.player.coins, 5);
   assert.ok(!poor.player.inventory.some((item) => item.id === "iron-sword"));
 });
+
+\ntest("Nicht-Kampfaktionen verändern Begleiter und Talente während eines Kampfes nicht", () => {
+  const companion = {
+    id: "liva", name: "Liva Dorn", role: "Waldläuferin", level: 1,
+    hp: 18, maxHp: 18, attackBonus: 2, armorClass: 12,
+    trust: 10, bond: 10, loyalty: 10, active: true,
+    goal: "Ihren Bruder finden", memories: [], equipment: [],
+  };
+  let state = createNewGame(createRogue());
+  state = {
+    ...state,
+    locationId: "kryptakammer",
+    player: { ...state.player, level: 2, coins: 100 },
+    skills: { blade: 2 },
+    companions: [companion],
+    activeCompanionId: "liva",
+    combat: {
+      enemyId: "crypt-guardian", enemyName: "Runenwächter", description: "Testkampf",
+      hp: 20, maxHp: 20, armorClass: 14, attackBonus: 4, damageMin: 3, damageMax: 7, round: 1,
+    },
+  };
+  const bonded = performAction(state, "companion:bond:liva");
+  assert.equal(bonded.companions[0].bond, 10);
+  assert.equal(bonded.companions[0].trust, 10);
+  const toggled = performAction(state, "companion:toggle:liva");
+  assert.equal(toggled.activeCompanionId, "liva");
+  const learned = performAction(state, "learn:combat-training");
+  assert.deepEqual(learned.talents ?? [], []);
+  assert.equal(learned.player.coins, 100);
+});

@@ -371,6 +371,11 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
   const skills = input.skills ?? Object.fromEntries(SKILLS.map((skill) => [skill.id, 0]));
   const talents = input.talents ?? [];
   const companions = input.companions ?? [];
+  const requiresCalm = command.startsWith("recruit:") || command.startsWith("companion:") ||
+    command.startsWith("train:") || command.startsWith("learn:") || command.startsWith("join-faction:") ||
+    command.startsWith("gather:") || command.startsWith("craft:") || command.startsWith("explore:") ||
+    command.startsWith("ruins:") || command === "start-combat";
+  if (input.combat && requiresCalm) return addLog(input, "Während eines Kampfes ist dafür keine Zeit.", "system");
   if (command === "recruit:liva") {
     if (input.locationId !== "aurelion-schenke" || !input.flags.includes("liva-met")) return addLog(input, "Liva ist gerade nicht bereit, sich dir anzuschließen. Sprich zuerst mit ihr in der Schenke.", "system");
     if (companions.length >= 1) return addLog(input, "Du kannst derzeit nur eine Begleitperson mitnehmen. Verabschiede dich zuerst von deinem bisherigen Gefährten.", "system");
