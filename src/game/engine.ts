@@ -463,7 +463,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
   const skills = input.skills ?? Object.fromEntries(SKILLS.map((skill) => [skill.id, 0]));
   const talents = input.talents ?? [];
   const companions = input.companions ?? [];
-  const requiresCalm = command.startsWith("recruit:") || command.startsWith("companion:") ||
+  const requiresCalm = command.startsWith("recruit:") || (command.startsWith("companion:") && !command.startsWith("companion:ability:")) ||
     command.startsWith("train:") || command.startsWith("learn:") || command.startsWith("join-faction:") || command.startsWith("quest:") || command.startsWith("repair:") || command.startsWith("enchant:") ||
     command.startsWith("gather:") || command.startsWith("craft:") || command.startsWith("explore:") ||
     command.startsWith("ruins:") || command === "start-combat";
