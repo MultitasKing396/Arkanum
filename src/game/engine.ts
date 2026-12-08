@@ -2,7 +2,7 @@ import type { GameAction, GameLogEntry, GameState, LocationId, CombatState, Inve
 import { ACTIONS, LOCATIONS, NPCS } from "./content";
 import { attributeModifier } from "./character";
 import { COMPANION_PROFILE, FACTIONS, RECIPES, SKILLS, TALENTS } from "./systems";
-import { getNpcLocation } from "./world-systems";
+import { getNpcLocation, getMarketPrice } from "./world-systems";
 
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const roll = (sides = 20) => Math.floor(Math.random() * sides) + 1;
@@ -160,7 +160,7 @@ function sellItem(state: GameState, itemId: string): GameState {
   const item = state.player.inventory.find((entry) => entry.id === itemId && entry.quantity > 0);
   if (!item || item.type === "quest" || item.equipped) return addLog(state, "Diesen Gegenstand kannst du hier nicht verkaufen. Questgegenstände und ausgerüstete Dinge bleiben bei dir.", "system");
   if (state.locationId !== "aurelion-grossmarkt") return addLog(state, "Verkaufen kannst du deine Waren nur bei Orin auf dem Großmarkt.", "system");
-  const unitValue = Math.max(1, Math.floor((item.value ?? 4) / 2));
+  const unitValue = Math.max(1, Math.floor(getMarketPrice(state, item.id, item.value ?? 4) / 2));
   const inventory = item.quantity > 1
     ? state.player.inventory.map((entry) => entry.id === itemId ? { ...entry, quantity: entry.quantity - 1 } : entry)
     : state.player.inventory.filter((entry) => entry.id !== itemId);
@@ -338,12 +338,13 @@ function performBaseAction(input: GameState, command: string): GameState {
     } as const;
     const offer = stock[command.slice(4) as keyof typeof stock];
     if (!offer) return addLog(input, "Diese Ware ist nicht verfügbar.", "system");
-    if (input.player.coins < offer.price) return addLog(input, `Du hast nicht genug Münzen. Die Ware kostet ${offer.price} M.`, "system");
+    const price = getMarketPrice(input, offer.item.id, offer.price);
+    if (input.player.coins < price) return addLog(input, `Du hast nicht genug Münzen. Die Ware kostet ${price} M.`, "system");
     const existing = input.player.inventory.find((entry) => entry.id === offer.item.id);
     const inventory = existing
       ? input.player.inventory.map((entry) => entry.id === offer.item.id ? { ...entry, quantity: entry.quantity + offer.quantity } : entry)
       : [...input.player.inventory, { ...offer.item, quantity: offer.quantity }];
-    return withLogAndTime({ ...input, player: { ...input.player, coins: input.player.coins - offer.price, inventory } }, `Du kaufst ${offer.quantity > 1 ? "zwei Stück Reisebrot" : offer.item.name} für ${offer.price} Münzen.`, "system", 2);
+    return withLogAndTime({ ...input, player: { ...input.player, coins: input.player.coins - price, inventory } }, `Du kaufst ${offer.quantity > 1 ? "zwei Stück Reisebrot" : offer.item.name} für ${price} Münzen.`, "system", 2);
   }
   if (command.startsWith("equip:")) return equipItem(input, command.slice(6));
   if (command.startsWith("sell:")) return sellItem(input, command.slice(5));
@@ -425,7 +426,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
   const companions = input.companions ?? [];
   const requiresCalm = command.startsWith("recruit:") || command.startsWith("companion:") ||
     command.startsWith("train:") || command.startsWith("learn:") || command.startsWith("join-faction:") || command.startsWith("quest:") || command.startsWith("repair:") || command.startsWith("enchant:") ||
-    command.startsWith("gather:" || command.startsWith("craft:") || command.startsWith("explore:") ||
+    command.startsWith("gather:") || command.startsWith("craft:") || command.startsWith("explore:") ||
     command.startsWith("ruins:") || command === "start-combat";
   if (input.combat && requiresCalm) return addLog(input, "Während eines Kampfes ist dafür keine Zeit.", "system");
   if (command === "quest:delivery:return" || command === "quest:delivery:keep") {

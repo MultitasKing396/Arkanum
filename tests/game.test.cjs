@@ -29,6 +29,7 @@ function runQuestByStealth() {
     state = performAction(state, "stealth");
     state = performAction(state, "travel:aurelion-gildenviertel");
     state = performAction(state, "talk:mara");
+    state = performAction(state, "quest:delivery:return");
     return state;
   });
 }
