@@ -42,7 +42,7 @@ Prüfungen: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`
 
 ## Veröffentlichung der Testversion
 
-Der Workflow `Test and deploy Arkanum` baut die App und veröffentlicht sie über GitHub Pages. Falls ein Commit keinen automatischen Lauf auslöst, kann der Workflow unter [GitHub Actions](https://github.com/MultitasKing396/Arkanum/actions/workflows/arkanum.yml) über **Run workflow** auf dem Branch `main` gestartet werden.
+Der Workflow `Test and deploy Arkanum` baut die App und veröffentlicht sie über GitHub Pages. Beim ersten Einsatz muss unter **Repository → Settings → Pages → Build and deployment → Source** einmalig **GitHub Actions** ausgewählt sein. Falls ein Commit keinen automatischen Lauf auslöst, kann der Workflow unter [GitHub Actions](https://github.com/MultitasKing396/Arkanum/actions/workflows/arkanum.yml) über **Run workflow** auf dem Branch `main` gestartet werden.
 
 ## Grenzen von 0.1
 
