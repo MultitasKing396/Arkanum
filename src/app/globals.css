@@ -48,7 +48,7 @@ body{min-width:320px;overflow-x:hidden}
  .top-stats{justify-content:flex-end}
 }
 @media(max-width:640px){
- .app-shell{padding:8px 8px calc(22px + env(safe-area-inset-bottom))}
+ .app-shell{padding:calc(8px + env(safe-area-inset-top)) 8px calc(22px + env(safe-area-inset-bottom))}
  .topbar{display:grid;grid-template-columns:1fr;gap:10px;padding:11px}
  .brand{font-size:.82rem}
  .top-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 8px;justify-content:stretch}
