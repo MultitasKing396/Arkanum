@@ -229,7 +229,7 @@ test("Legacy-Spielstände werden beim Laden um neue Systeme ergänzt", () => {
 
 test("Feldsanitäter verbessert die Wirkung von Heiltränken", () => {
   let state = createNewGame(createRogue());
-  state = { ...state, player: { ...state.player, hp: 5 }, talents: ["field-medic"] };
+  state = { ...state, player: { ...state.player, hp: 5, maxHp: 20 }, talents: ["field-medic"] };
   state = performAction(state, "use-item:healing-potion");
   assert.equal(state.player.hp, 15);
 });
