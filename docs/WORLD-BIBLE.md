@@ -1,4 +1,4 @@
-# Weltbibel – Königreich Artemis
+# Weltbibel – Königreich Artemis (Arkanum 0.8)
 
 ## Ausgangspunkt
 Artemis ist ein Königreich in klassischer Fantasy-Tradition. Das erste Kapitel spielt in Aurelion, einer Stadt mit ungefähr 50.000 Einwohnern. Die Stadt besitzt drei konzentrische Ringe und nimmt Menschen, Elfen, Zwerge und Orks auf.
