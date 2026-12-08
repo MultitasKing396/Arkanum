@@ -71,7 +71,8 @@ export const ACTIONS: Record<LocationId, GameAction[]> = {
     { id: "forest-return", label: "Zurück zum Osttor", command: "travel:aurelion-stadttor" },
   ],
   banditenlager: [
-    { id: "camp-fight", label: "Den Wachposten stellen", description: "Der Bandit hat dich bemerkt. Bereite dich auf einen Kampf vor.", command: "start-combat", variant: "danger" },
-    { id: "camp-sneak", label: "Dich vorsichtig zurückziehen", command: "travel:waldpfad" },
+    { id: "camp-sneak", label: "Ungesehen zur Kiste schleichen", description: "Nutze Geschick und Geduld, um den Wachposten zu umgehen.", command: "stealth", variant: "primary" },
+    { id: "camp-fight", label: "Den Wachposten stellen", description: "Fordere den Banditen heraus und kämpfe um die Lieferung.", command: "start-combat", variant: "danger" },
+    { id: "camp-leave", label: "Dich vorsichtig zurückziehen", command: "travel:waldpfad" },
   ],
 };
