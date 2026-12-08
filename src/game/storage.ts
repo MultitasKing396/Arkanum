@@ -1,14 +1,61 @@
-import type { GameState } from "./types";
+import type { GameState, LocationId } from "./types";
 
 const SAVE_KEY = "arkanum-save-v1";
+const LOCATIONS: LocationId[] = ["aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor", "waldpfad", "banditenlager"];
+const RACES = ["Mensch", "Elf", "Zwerg", "Ork"];
+const CLASSES = ["Krieger", "Schurke", "Magier", "Waldläufer", "Kleriker", "Barde"];
+const LOG_KINDS = ["story", "check", "combat", "quest", "system"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+export function isGameSave(value: unknown): value is GameState {
+  if (!isRecord(value) || value.version !== 1 || !LOCATIONS.includes(value.locationId as LocationId)) return false;
+  if (!isFiniteNumber(value.day) || !isFiniteNumber(value.hour) || !isFiniteNumber(value.minute)) return false;
+  if (value.day < 1 || value.hour < 0 || value.hour > 23 || value.minute < 0 || value.minute > 59) return false;
+  if (!Array.isArray(value.flags) || !value.flags.every((flag) => typeof flag === "string")) return false;
+  if (!["not-started", "active", "complete"].includes(String(value.questStatus))) return false;
+  if (!Array.isArray(value.logs) || !value.logs.every((entry) => isRecord(entry) &&
+    typeof entry.id === "string" && typeof entry.text === "string" &&
+    isFiniteNumber(entry.day) && isFiniteNumber(entry.hour) && isFiniteNumber(entry.minute) &&
+    LOG_KINDS.includes(String(entry.kind)))) return false;
+  if (!isRecord(value.player)) return false;
+  const player = value.player;
+  if (typeof player.name !== "string" || player.name.trim().length === 0) return false;
+  if (!RACES.includes(String(player.race)) || !CLASSES.includes(String(player.classOrigin))) return false;
+  for (const key of ["level", "xp", "hp", "maxHp", "mana", "maxMana", "coins"]) if (!isFiniteNumber(player[key])) return false;
+  if (!isRecord(player.attributes)) return false;
+  for (const key of ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]) {
+    if (!isFiniteNumber(player.attributes[key])) return false;
+  }
+  if (!Array.isArray(player.inventory) || !player.inventory.every((item) => isRecord(item) &&
+    typeof item.id === "string" && typeof item.name === "string" && isFiniteNumber(item.quantity) &&
+    isFiniteNumber(item.weight) && ["weapon", "armor", "consumable", "quest", "misc"].includes(String(item.type)))) return false;
+  if (value.combat !== null && (!isRecord(value.combat) ||
+    typeof value.combat.enemyId !== "string" || typeof value.combat.enemyName !== "string" ||
+    !isFiniteNumber(value.combat.hp) || !isFiniteNumber(value.combat.maxHp) ||
+    !isFiniteNumber(value.combat.armorClass) || !isFiniteNumber(value.combat.attackBonus) ||
+    !isFiniteNumber(value.combat.damageMin) || !isFiniteNumber(value.combat.damageMax) ||
+    !isFiniteNumber(value.combat.round))) return false;
+  return true;
+}
+
+/** Validiert fremde JSON-Dateien, bevor sie als Spielstand übernommen werden. */
+export function parseGameSave(raw: string): GameState {
+  const parsed: unknown = JSON.parse(raw);
+  if (!isGameSave(parsed)) throw new Error("Die Datei enthält keinen gültigen Arkanum-Spielstand der Version 0.1.");
+  return parsed;
+}
 
 export function loadGame(): GameState | null {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || !("version" in parsed) || parsed.version !== 1) return null;
-    return parsed as GameState;
+    return parseGameSave(raw);
   } catch {
     return null;
   }
