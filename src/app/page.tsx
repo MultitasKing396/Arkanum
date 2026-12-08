@@ -27,6 +27,13 @@ export default function Home() {
 
   useEffect(() => { setGame(loadGame()); setHydrated(true); }, []);
   useEffect(() => { if (hydrated && game) saveGame(game); }, [game, hydrated]);
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+        // Offline caching is a progressive enhancement; the game also works without it.
+      });
+    }
+  }, []);
 
   const cost = pointBuyCost(attributes);
   const actions = useMemo(() => game ? availableActions(game) : [], [game]);
