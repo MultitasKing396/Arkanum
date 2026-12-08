@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsc --target ES2022 --module commonjs --moduleResolution node --outDir .test-build src/game/types.ts src/game/character.ts src/game/content.ts src/game/engine.ts src/game/storage.ts && node --test tests/*.test.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
@@ -28,7 +28,6 @@
     "eslint-config-next": "^15.5.0",
     "prisma": "^6.19.0",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.8.0",
-    "tsx": "^4.20.6"
+    "typescript": "^5.8.0"
   }
 }
