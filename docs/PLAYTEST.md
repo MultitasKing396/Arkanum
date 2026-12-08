@@ -1,4 +1,4 @@
-# Spieltest-Leitfaden – Arkanum 0.1
+# Spieltest-Leitfaden – Arkanum 0.8
 
 ## In wenigen Minuten losspielen
 
