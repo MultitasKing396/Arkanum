@@ -20,6 +20,10 @@ export function createNewGame(player: GameState["player"]): GameState {
   };
 }
 
+function getActiveCompanionIds(state: GameState): string[] {
+  return [...new Set([...(state.activeCompanionIds ?? []), ...(state.activeCompanionId ? [state.activeCompanionId] : [])])].slice(0, 2);
+}
+
 function addLog(state: GameState, text: string, kind: GameLogEntry["kind"] = "story"): GameState {
   const entry: GameLogEntry = { id: makeId(), day: state.day, hour: state.hour, minute: state.minute, text, kind };
   return { ...state, logs: [...state.logs, entry].slice(-100) };
@@ -105,7 +109,7 @@ function victory(state: GameState): GameState {
 }
 
 function guardianVictory(state: GameState): GameState {
-  const hasLiva = (state.activeCompanionIds ?? (state.activeCompanionId ? [state.activeCompanionId] : [])).includes("liva");
+  const hasLiva = getActiveCompanionIds(state).includes("liva");
   const livaMemory = "In der Krypta habt ihr ein Bruchstück des Anhängers ihres Bruders gefunden. Es beweist, dass er die Ruinen lebend erreicht hat.";
   let next = addStackItem({ ...state, combat: null, flags: [...new Set([...state.flags, "crypt-guardian-defeated", ...(hasLiva ? ["liva-brother-clue"] : [])])],
     sideQuests: hasLiva ? { ...(state.sideQuests ?? {}), "liva-brother": "active" } : state.sideQuests,
@@ -502,7 +506,8 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     if (input.locationId !== "aurelion-schenke" || !input.flags.includes("liva-met")) return addLog(input, "Liva ist gerade nicht bereit, sich dir anzuschließen. Sprich zuerst mit ihr in der Schenke.", "system");
     if (companions.length >= 2) return addLog(input, "Deine Gruppe ist bereits voll. Du kannst höchstens zwei Begleiter mitnehmen.", "system");
     const companion = { ...COMPANION_PROFILE, trust: 1, bond: 1, loyalty: 1, active: true, experience: 0, memories: [COMPANION_PROFILE.firstMemory], equipment: ["Kurzbogen", "Reisemantel"] };
-    const activeIds = [...(input.activeCompanionIds ?? (input.activeCompanionId ? [input.activeCompanionId] : [])), "liva"].slice(0, 2);
+    if (companions.some((companion) => companion.id === "liva")) return addLog(input, "Liva gehört bereits zu deiner Gruppe.", "system");
+    const activeIds = [...new Set([...getActiveCompanionIds(input), "liva"])].slice(0, 2);
     return addLog({ ...input, companions: [...companions, companion], activeCompanionId: activeIds[0] ?? null, activeCompanionIds: activeIds, sideQuests: { ...(input.sideQuests ?? {}), "liva-brother": "active" }, flags: [...new Set([...input.flags, "liva-recruited"])] }, "Liva nickt langsam. „Allein finde ich meinen Bruder nicht. Vielleicht führt uns derselbe Weg weiter.“ Liva schließt sich deiner Gruppe an.", "story");
   }
   if (command === "recruit:kael") {
@@ -510,20 +515,20 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     if (companions.length >= 2) return addLog(input, "Deine Gruppe ist bereits voll. Du kannst höchstens zwei Begleiter mitnehmen.", "system");
     if (companions.some((companion) => companion.id === "kael")) return addLog(input, "Kael gehört bereits zu deiner Gruppe.", "system");
     const companion = { id: "kael", name: "Kael Varr", role: "Söldner · Frontkämpfer", level: 1, hp: 22, maxHp: 22, attackBonus: 3, armorClass: 14, trust: 1, bond: 1, loyalty: 1, active: true, experience: 0, goal: "Seinen alten Karawanenbund finden und herausfinden, wer ihn verraten hat.", memories: ["Du hast Kael nicht nach seiner Vergangenheit beurteilt, sondern ihm einen Platz angeboten."], equipment: ["Breitschwert", "Kettenweste"] };
-    const activeIds = [...(input.activeCompanionIds ?? (input.activeCompanionId ? [input.activeCompanionId] : [])), "kael"].slice(0, 2);
+    const activeIds = [...new Set([...getActiveCompanionIds(input), "kael"])].slice(0, 2);
     return addLog({ ...input, companions: [...companions, companion], activeCompanionId: activeIds[0] ?? null, activeCompanionIds: activeIds, flags: [...new Set([...input.flags, "kael-recruited"])] }, "Kael prüft dein Gesicht, dann nickt er. „Gut. Ich halte dir den Rücken frei, solange wir einander nicht verraten.“ Kael schließt sich deiner Gruppe an.", "story");
   }
   if (command.startsWith("companion:toggle:")) {
     const id = command.slice("companion:toggle:".length);
     if (!companions.some((companion) => companion.id === id)) return addLog(input, "Diese Begleitperson gehört nicht zu deiner Gruppe.", "system");
-    const currentIds = input.activeCompanionIds ?? (input.activeCompanionId ? [input.activeCompanionId] : []);
+    const currentIds = getActiveCompanionIds(input);
     const nextIds = currentIds.includes(id) ? currentIds.filter((entry) => entry !== id) : currentIds.length >= 2 ? currentIds : [...currentIds, id];
     if (!currentIds.includes(id) && currentIds.length >= 2) return addLog(input, "Du kannst höchstens zwei aktive Begleiter gleichzeitig mitnehmen.", "system");
     return addLog({ ...input, activeCompanionIds: nextIds, activeCompanionId: nextIds[0] ?? null, companions: companions.map((companion) => ({ ...companion, active: nextIds.includes(companion.id) })) }, nextIds.includes(id) ? `${companions.find((companion) => companion.id === id)?.name} begleitet dich wieder.` : `${companions.find((companion) => companion.id === id)?.name} bleibt in Aurelion zurück.`, "system");
   }
   if (command.startsWith("companion:bond:")) {
     const id = command.slice("companion:bond:".length);
-    const currentIds = input.activeCompanionIds ?? (input.activeCompanionId ? [input.activeCompanionId] : []);
+    const currentIds = getActiveCompanionIds(input);
     const current = companions.find((companion) => companion.id === id);
     if (!current || !currentIds.includes(id)) return addLog(input, "Nur eine aktive Begleitperson kann dich auf diesem Weg begleiten.", "system");
     const updated = companions.map((companion) => companion.id === id ? { ...companion, bond: Math.min(100, companion.bond + 2), trust: Math.min(100, companion.trust + 1 + (skills.persuasion ?? 0)), loyalty: Math.min(100, companion.loyalty + 1), memories: [...companion.memories, `Ihr habt euch an Tag ${input.day} Zeit genommen, eure Ziele und Sorgen zu teilen.`].slice(-12) } : companion);
@@ -616,7 +621,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     if (input.locationId !== "ruinenhalle" || !input.flags.includes("ruins-trap-disarmed")) return addLog(input, "Ohne gesicherte Pforte solltest du nicht tiefer in die Ruinen eindringen.", "system");
     if (input.flags.includes("ruins-looted")) return addLog(input, "Die wertvollen Nischen hast du bereits durchsucht.", "system");
     let next = addStackItem(input, { id: "iron-ore", name: "Eisenerz", description: "Rohes Erz aus den alten Gesteinsschichten.", type: "misc", quantity: 2, weight: 1.2, value: 4 });
-    if ((input.activeCompanionIds ?? (input.activeCompanionId ? [input.activeCompanionId] : [])).includes("liva") && input.sideQuests?.["liva-brother"] === "active") {
+    if (getActiveCompanionIds(input).includes("liva") && input.sideQuests?.["liva-brother"] === "active") {
       const updatedCompanions = (next.companions ?? []).map((companion) => companion.id === "liva" ? {
         ...companion, trust: Math.min(100, companion.trust + 5), bond: Math.min(100, companion.bond + 3),
         memories: [...companion.memories, "In der Halle habt ihr eine Inschrift gefunden, die den Namen ihres Bruders erwähnt."].slice(-12),
@@ -641,7 +646,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
 
 function companionAssist(state: GameState): GameState {
   if (!state.combat) return state;
-  const activeIds = state.activeCompanionIds ?? (state.activeCompanionId ? [state.activeCompanionId] : []);
+  const activeIds = getActiveCompanionIds(state);
   let next = state;
   for (const id of activeIds) {
     if (!next.combat) break;
