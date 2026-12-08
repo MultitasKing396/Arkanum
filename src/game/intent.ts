@@ -11,7 +11,7 @@ export function interpretPlayerIntent(text: string, state: GameState, actions: G
   if (/\b(fliehen|flucht|wegrennen)\b/.test(value) && state.combat) return { command: actions.find((a) => a.command === "flee")?.command ?? null };
   if (/\b(heiltrank|trank trinken)\b/.test(value) && state.combat) return { command: actions.find((a) => a.command === "potion" && !a.disabled)?.command ?? null };
   const people = ["mara","orin","liva","kael","seren","bruna","elian","celene","ava"];
-  const person = people.find((name) => new RegExp(`\\\\b${name}\\\\b`).test(value));
+  const person = people.find((name) => value.split(/[^a-zäöüß]+/).includes(name));
   if (person && /\b(sprich|rede|frage|frag|unterhalte|gespräch|gespraech)\b/.test(value)) {
     const command = `talk:${person}`;
     return { command: actions.some((a) => a.command === command) ? command : null, message: "Diese Person ist gerade nicht an diesem Ort oder bietet kein passendes Gespräch an." };
