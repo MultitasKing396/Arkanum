@@ -46,7 +46,7 @@ export interface GameState {
   questStatus: QuestStatus; combat: CombatState | null; logs: GameLogEntry[];
   /** Absent in older saves; storage migration defaults it to normal. */
   difficulty?: Difficulty;
-  companions?: CompanionState[]; activeCompanionId?: string | null;
+  companions?: CompanionState[]; activeCompanionId?: string | null; activeCompanionIds?: string[];
   skills?: Record<string, number>; talents?: string[];
   factionReputation?: Record<string, number>; joinedFactions?: string[];
   professions?: Record<string, number>; discoveredLocations?: LocationId[];

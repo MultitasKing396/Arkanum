@@ -61,6 +61,7 @@ export function parseGameSave(raw: string): GameState {
     difficulty: game.difficulty ?? "normal",
     companions: Array.isArray(game.companions) ? game.companions : [],
     activeCompanionId: game.activeCompanionId ?? null,
+    activeCompanionIds: Array.isArray(game.activeCompanionIds) ? game.activeCompanionIds.filter((id) => typeof id === "string").slice(0, 2) : game.activeCompanionId ? [game.activeCompanionId] : [],
     skills: game.skills && typeof game.skills === "object" ? game.skills : {},
     talents: Array.isArray(game.talents) ? game.talents : [],
     factionReputation: game.factionReputation && typeof game.factionReputation === "object" ? game.factionReputation : {},
