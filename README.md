@@ -29,7 +29,7 @@ npm run dev
 
 Danach http://localhost:3000 öffnen.
 
-Weitere Prüfungen: `npm run typecheck`, `npm run lint`, `npm run build`.
+Prüfungen: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
 ## Architektur
 
