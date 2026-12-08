@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Campaign {
+  id         String      @id @default(cuid())
+  title      String
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  characters Character[]
+  events     GameEvent[]
+  worldState WorldState?
+}
+
+model Character {
+  id           String   @id @default(cuid())
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name         String
+  race         String
+  classOrigin  String
+  level        Int      @default(1)
+  strength     Int      @default(8)
+  dexterity    Int      @default(8)
+  constitution Int      @default(8)
+  intelligence Int      @default(8)
+  wisdom       Int      @default(8)
+  charisma     Int      @default(8)
+  hp           Int      @default(16)
+  maxHp        Int      @default(16)
+  mana         Int      @default(10)
+  maxMana      Int      @default(10)
+  coins        Int      @default(25)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  inventory    InventoryItem[]
+  quests       CharacterQuest[]
+  memories     Memory[]
+  companions   Companion[]
+}
+
+model WorldState {
+  id              String   @id @default(cuid())
+  campaignId      String   @unique
+  campaign        Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  currentLocation String   @default("aurelion-grossmarkt")
+  day             Int      @default(1)
+  month           Int      @default(1)
+  year            Int      @default(1)
+  hour            Int      @default(8)
+  minute          Int      @default(0)
+  state           Json
+  updatedAt       DateTime @updatedAt
+}
+
+model Npc {
+  id            String            @id
+  name          String
+  occupation    String
+  personality   Json
+  goals         Json
+  locationId    String
+  relationships NpcRelationship[] @relation("NpcFrom")
+  memories      Memory[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
+model NpcRelationship {
+  id        String @id @default(cuid())
+  fromNpcId String
+  toNpcId   String
+  relation  String
+  strength  Int    @default(0)
+  fromNpc   Npc    @relation("NpcFrom", fields: [fromNpcId], references: [id], onDelete: Cascade)
+  @@unique([fromNpcId, toNpcId])
+}
+
+model Memory {
+  id          String     @id @default(cuid())
+  characterId String?
+  npcId       String?
+  subject     String
+  content     String
+  importance  Int        @default(1)
+  source      String
+  createdAt   DateTime   @default(now())
+  character   Character? @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  npc         Npc?       @relation(fields: [npcId], references: [id], onDelete: Cascade)
+}
+
+model InventoryItem {
+  id           String    @id @default(cuid())
+  characterId  String
+  character    Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  templateId   String
+  name         String
+  quantity     Int       @default(1)
+  weight       Float     @default(0)
+  equippedSlot String?
+  properties   Json?
+}
+
+model Quest {
+  id              String           @id
+  title           String
+  category        String
+  status          String           @default("available")
+  definition      Json
+  createdAt       DateTime         @default(now())
+  characterQuests CharacterQuest[]
+}
+
+model CharacterQuest {
+  id          String    @id @default(cuid())
+  characterId String
+  questId     String
+  status      String    @default("active")
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  quest       Quest     @relation(fields: [questId], references: [id], onDelete: Cascade)
+  @@unique([characterId, questId])
+}
+
+model Companion {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  name        String
+  role        String
+  data        Json
+  joinedAt    DateTime  @default(now())
+}
+
+model GameEvent {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  type       String
+  payload    Json
+  createdAt  DateTime @default(now())
+}
