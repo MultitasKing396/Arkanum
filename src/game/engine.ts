@@ -3,6 +3,7 @@ import { ACTIONS, LOCATIONS, NPCS } from "./content";
 import { attributeModifier } from "./character";
 import { COMPANION_PROFILE, FACTIONS, RECIPES, SKILLS, TALENTS } from "./systems";
 import { getNpcLocation, getMarketPrice } from "./world-systems";
+import { interpretPlayerIntent } from "../ai/director";
 
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const roll = (sides = 20) => Math.floor(Math.random() * sides) + 1;
@@ -253,6 +254,7 @@ export function availableActions(state: GameState): GameAction[] {
     ];
     if (state.player.classOrigin === "Magier") actions.splice(1, 0, { id: "arcane-bolt", label: "Arkane Geschosse · 3 Mana", description: "Wirke einen magischen Angriff aus der Distanz.", command: "spell:arcane-bolt", disabled: state.player.mana < 3 });
     if (state.player.classOrigin === "Kleriker") actions.splice(1, 0, { id: "healing-light", label: "Heilendes Licht · 4 Mana", description: "Stelle Lebenspunkte wieder her.", command: "spell:healing-light", disabled: state.player.mana < 4 || state.player.hp === state.player.maxHp });
+    for (const companion of (state.companions ?? []).filter((entry) => entry.active && entry.hp > 0)) if ((companion.abilities ?? []).length) actions.push({ id: `companion-strike-${companion.id}`, label: `${companion.name}: Spezialangriff`, description: "Persönliche Kampffähigkeit einsetzen.", command: `companion:ability:${companion.id}:strike` });
     return actions;
   }
   let actions = [...ACTIONS[state.locationId]];
@@ -291,6 +293,16 @@ export function availableActions(state: GameState): GameAction[] {
 
 function performBaseAction(input: GameState, command: string): GameState {
   if (input.combat) {
+    if (command.startsWith("companion:ability:")) {
+      const [, , companionId, ability] = command.split(":"); const companion = (input.companions ?? []).find((entry) => entry.id === companionId && entry.active && entry.hp > 0);
+      if (!companion || !["precision-shot", "shield-bash"].includes(ability) || !(companion.abilities ?? []).includes(ability)) return addLog(input, "Diese Begleiterfähigkeit ist nicht verfügbar.", "system");
+      const weaponBonus = (companion.equippedItems ?? []).filter((item) => item.type === "weapon").reduce((sum, item) => sum + (item.attackBonus ?? 0), 0);
+      const die = roll(); const modifier = companion.attackBonus + weaponBonus + (ability === "precision-shot" ? 2 : 0);
+      if (die === 1 || (die !== 20 && die + modifier < input.combat.armorClass)) return enemyTurn(addLog({ ...input, combat: { ...input.combat, round: input.combat.round + 1 } }, `${companion.name}s Spezialangriff verfehlt.`, "combat"));
+      const damage = roll(ability === "shield-bash" ? 8 : 6) + modifier; const hp = Math.max(0, input.combat.hp - damage);
+      const next = addLog({ ...input, combat: { ...input.combat, hp, round: input.combat.round + 1 } }, `${companion.name} setzt ${ability === "shield-bash" ? "Schildstoß" : "Präzisionsschuss"} ein und verursacht ${damage} Schaden.`, "combat");
+      if (hp <= 0) return input.combat.enemyId === "crypt-guardian" ? guardianVictory(next) : victory(next); return enemyTurn(next);
+    }
     if (command === "combat:bleeding-strike") {
       if (input.player.mana < 2) return addLog(input, "Dir fehlt das Mana für diesen gezielten Angriff.", "system");
       const attribute = input.player.classOrigin === "Magier" ? "intelligence" : input.player.classOrigin === "Schurke" || input.player.classOrigin === "Waldläufer" ? "dexterity" : "strength";
@@ -478,6 +490,25 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     if (input.locationId !== "aurelion-gildenviertel" || getNpcLocation("mara", input.hour) !== input.locationId || input.questStatus !== "active" || input.flags.includes("goods-found")) return addLog(input, "Mara nimmt den Auftrag nur während ihrer Dienstzeit im Gildenhaus zurück.", "system");
     return addLog({ ...input, questStatus: "complete", flags: [...new Set([...input.flags, "delivery-confessed"])], factionReputation: { ...(input.factionReputation ?? {}), adventurers: (input.factionReputation?.adventurers ?? 0) - 1 } }, "Du gestehst Mara, dass du die Lieferung nicht finden konntest. Sie nimmt den Auftrag zurück, wird dir aber vorerst weniger vertrauen.", "quest");
   }
+  if (command.startsWith("companion:equip:")) {
+    const [, , companionId, itemId] = command.split(":"); const companion = companions.find((entry) => entry.id === companionId);
+    const item = input.player.inventory.find((entry) => entry.id === itemId && (entry.type === "weapon" || entry.type === "armor"));
+    if (!companion || !item) return addLog(input, "Begleiter oder Ausrüstung wurde nicht gefunden.", "system");
+    const equipped = [...(companion.equippedItems ?? [])]; const previous = equipped.filter((entry) => entry.type === item.type);
+    const inventory = input.player.inventory.filter((entry) => entry.id !== item.id);
+    if (item.quantity > 1) inventory.push({ ...item, quantity: item.quantity - 1 });
+    for (const old of previous) { const existing = inventory.find((entry) => entry.id === old.id); if (existing) existing.quantity += old.quantity; else inventory.push({ ...old, equipped: false }); }
+    const nextItem = { ...item, quantity: 1, equipped: true };
+    const updated = { ...companion, equippedItems: [...equipped.filter((entry) => entry.type !== item.type), nextItem], equipment: [...(companion.equipment ?? []).filter((name) => !previous.some((entry) => entry.name === name)), nextItem.name] };
+    return addLog({ ...input, player: { ...input.player, inventory }, companions: companions.map((entry) => entry.id === companionId ? updated : entry) }, `${nextItem.name} wurde ${companion.name} angelegt.`, "system");
+  }
+  if (command.startsWith("companion:unequip:")) {
+    const [, , companionId, itemId] = command.split(":"); const companion = companions.find((entry) => entry.id === companionId); const item = companion?.equippedItems?.find((entry) => entry.id === itemId);
+    if (!companion || !item) return addLog(input, "Dieser Gegenstand ist nicht ausgerüstet.", "system");
+    const inventory = [...input.player.inventory]; const existing = inventory.find((entry) => entry.id === item.id); if (existing) existing.quantity += item.quantity; else inventory.push({ ...item, equipped: false });
+    const updated = { ...companion, equippedItems: (companion.equippedItems ?? []).filter((entry) => entry.id !== itemId), equipment: (companion.equipment ?? []).filter((name) => name !== item.name) };
+    return addLog({ ...input, player: { ...input.player, inventory }, companions: companions.map((entry) => entry.id === companionId ? updated : entry) }, `${item.name} wurde abgelegt.`, "system");
+  }
   if (command.startsWith("companion:train:")) {
     const id = command.slice("companion:train:".length);
     const current = companions.find((entry) => entry.id === id);
@@ -505,7 +536,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
   if (command === "recruit:liva") {
     if (input.locationId !== "aurelion-schenke" || getNpcLocation("liva", input.hour) !== input.locationId || !input.flags.includes("liva-met")) return addLog(input, "Liva ist gerade nicht in der Schenke. Triff sie während ihrer dortigen Aufenthaltszeiten.", "system");
     if (companions.length >= 2) return addLog(input, "Deine Gruppe ist bereits voll. Du kannst höchstens zwei Begleiter mitnehmen.", "system");
-    const companion = { ...COMPANION_PROFILE, trust: 1, bond: 1, loyalty: 1, active: true, experience: 0, memories: [COMPANION_PROFILE.firstMemory], equipment: ["Kurzbogen", "Reisemantel"] };
+    const companion = { ...COMPANION_PROFILE, trust: 1, bond: 1, loyalty: 1, active: true, experience: 0, memories: [COMPANION_PROFILE.firstMemory], equipment: ["Kurzbogen", "Reisemantel"], equippedItems: [], abilities: ["precision-shot"], condition: "ready" as const };
     if (companions.some((companion) => companion.id === "liva")) return addLog(input, "Liva gehört bereits zu deiner Gruppe.", "system");
     const activeIds = [...new Set([...getActiveCompanionIds(input), "liva"])].slice(0, 2);
     return addLog({ ...input, companions: [...companions, companion], activeCompanionId: activeIds[0] ?? null, activeCompanionIds: activeIds, sideQuests: { ...(input.sideQuests ?? {}), "liva-brother": "active" }, flags: [...new Set([...input.flags, "liva-recruited"])] }, "Liva nickt langsam. „Allein finde ich meinen Bruder nicht. Vielleicht führt uns derselbe Weg weiter.“ Liva schließt sich deiner Gruppe an.", "story");
@@ -514,7 +545,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     if (input.locationId !== "aurelion-schenke" || getNpcLocation("kael", input.hour) !== input.locationId || !input.flags.includes("kael-met")) return addLog(input, "Kael ist gerade nicht im Kupfernen Fuchs. Triff ihn während seiner abendlichen Aufenthaltszeit.", "system");
     if (companions.length >= 2) return addLog(input, "Deine Gruppe ist bereits voll. Du kannst höchstens zwei Begleiter mitnehmen.", "system");
     if (companions.some((companion) => companion.id === "kael")) return addLog(input, "Kael gehört bereits zu deiner Gruppe.", "system");
-    const companion = { id: "kael", name: "Kael Varr", role: "Söldner · Frontkämpfer", level: 1, hp: 22, maxHp: 22, attackBonus: 3, armorClass: 14, trust: 1, bond: 1, loyalty: 1, active: true, experience: 0, goal: "Seinen alten Karawanenbund finden und herausfinden, wer ihn verraten hat.", memories: ["Du hast Kael nicht nach seiner Vergangenheit beurteilt, sondern ihm einen Platz angeboten."], equipment: ["Breitschwert", "Kettenweste"] };
+    const companion = { id: "kael", name: "Kael Varr", role: "Söldner · Frontkämpfer", level: 1, hp: 22, maxHp: 22, attackBonus: 3, armorClass: 14, trust: 1, bond: 1, loyalty: 1, active: true, experience: 0, goal: "Seinen alten Karawanenbund finden und herausfinden, wer ihn verraten hat.", memories: ["Du hast Kael nicht nach seiner Vergangenheit beurteilt, sondern ihm einen Platz angeboten."], equipment: ["Breitschwert", "Kettenweste"], equippedItems: [], abilities: ["shield-bash"], condition: "ready" as const };
     const activeIds = [...new Set([...getActiveCompanionIds(input), "kael"])].slice(0, 2);
     return addLog({ ...input, companions: [...companions, companion], activeCompanionId: activeIds[0] ?? null, activeCompanionIds: activeIds, flags: [...new Set([...input.flags, "kael-recruited"])] }, "Kael prüft dein Gesicht, dann nickt er. „Gut. Ich halte dir den Rücken frei, solange wir einander nicht verraten.“ Kael schließt sich deiner Gruppe an.", "story");
   }
@@ -650,10 +681,11 @@ function companionAssist(state: GameState): GameState {
   let next = state;
   for (const id of activeIds) {
     if (!next.combat) break;
-    const companion = (next.companions ?? []).find((entry) => entry.id === id && entry.active);
+    const companion = (next.companions ?? []).find((entry) => entry.id === id && entry.active && entry.hp > 0);
     if (!companion) continue;
     const enemy = next.combat;
-    const damage = Math.max(1, Math.floor(Math.random() * 4) + 1 + companion.attackBonus + Math.floor(companion.loyalty / 50));
+    const weaponBonus = (companion.equippedItems ?? []).filter((item) => item.type === "weapon").reduce((sum, item) => sum + (item.attackBonus ?? 0), 0);
+    const damage = Math.max(1, Math.floor(Math.random() * 4) + 1 + companion.attackBonus + weaponBonus + Math.floor(companion.loyalty / 50));
     const hp = Math.max(0, enemy.hp - damage);
     next = addLog({ ...next, combat: { ...enemy, hp } }, `${companion.name} greift ein und verursacht ${damage} Schaden.`, "combat");
     if (hp <= 0) {
@@ -696,7 +728,9 @@ export function resolveFreeText(input: GameState, rawText: string): GameState {
   if (/angreifen|attack/.test(lower) && input.combat) return performAction(input, "attack");
   if (/verteidigen|deckung/.test(lower) && input.combat) return performAction(input, "defend");
   if (/fliehen|wegrennen/.test(lower) && input.combat) return performAction(input, "flee");
-  return addLog(input, `Du versuchst: „${text}“. In dieser frühen Version kann die Spielwelt freie Eingaben noch nicht vollständig wie ein KI-Spielleiter interpretieren. Nutze die Aktionsvorschläge oder formuliere eine unterstützte Handlung genauer.`, "system");
+  const intent = interpretPlayerIntent(text, input, availableActions(input));
+  if (intent.command) return performAction(input, intent.command);
+  return addLog(input, intent.message ?? `Der lokale Spielleiter kann „${text}“ keiner verfügbaren Aktion sicher zuordnen.`, "system");
 }
 
 export function getLocationActions(state: GameState): GameAction[] {
