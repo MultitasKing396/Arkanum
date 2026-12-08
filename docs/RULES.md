@@ -16,7 +16,7 @@ Sechs Attribute: Stärke, Geschick, Konstitution, Intelligenz, Weisheit und Char
 Der aktuelle Regelkern nutzt rundenbasierten Kampf mit Angriff, Verteidigung, Heiltrank und Flucht. Im Banditenlager ist alternativ ein Schleichversuch möglich: W20 + GE-Modifikator gegen SG 15. Bei Erfolg wird die Lieferung ohne Kampf geborgen; bei einem Fehlschlag wird der Wachposten alarmiert. Magier können arkane Geschosse wirken (3 Mana, W20 + INT-Modifikator + Übungsbonus gegen RK); Kleriker können heilendes Licht einsetzen (4 Mana, bis zu 10 LP Heilung). Ein Angriff ist W20 + relevanter Attributsmodifikator + Übungsbonus + Waffenbonus gegen Rüstungsklasse. Rüstung erhöht die Verteidigung. Eine Niederlage führt im Prototyp nicht zum endgültigen Charaktertod.
 
 ## Ressourcen
-Lebenspunkte und Mana. Die Erholung ist in 0.1 vereinfacht; eine Rast außerhalb von Kämpfen stellt beide Ressourcen vollständig wieder her.
+Lebenspunkte und Mana. Die Erholung ist derzeit vereinfacht; eine Rast außerhalb von Kämpfen stellt beide Ressourcen vollständig wieder her.
 
 ## Begleiter
 - Höchstens zwei Begleiter können gleichzeitig aktiv sein.
