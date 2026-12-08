@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { BASE_ATTRIBUTES, createCharacter, pointBuyCost } = require("../.test-build/character.js");
 const { createNewGame, performAction } = require("../.test-build/engine.js");
-const { isGameSave, parseGameSave } = require("../.test-build/storage.js");
+const { isGameSave, parseGameSave, listSaveSlots, saveGameToSlot, loadGameFromSlot, deleteGameSlot } = require("../.test-build/storage.js");
 
 function withRandom(value, run) {
   const previous = Math.random;
@@ -312,4 +312,74 @@ test("Nicht-Kampfaktionen verändern Begleiter und Talente während eines Kampfe
   const learned = performAction(state, "learn:combat-training");
   assert.deepEqual(learned.talents ?? [], []);
   assert.equal(learned.player.coins, 100);
+});
+
+
+test("Schwierigkeitsgrade verändern gegnerische Trefferchance und Schaden", () => {
+  function runAtDifficulty(difficulty) {
+    let state = createNewGame(createRogue());
+    state = {
+      ...state,
+      difficulty,
+      player: {
+        ...state.player,
+        hp: 100,
+        inventory: [...state.player.inventory, {
+          id: "test-armor", name: "Testpanzer", description: "Test", type: "armor",
+          quantity: 1, weight: 5, defenseBonus: 8, equipped: true,
+        }],
+      },
+      combat: {
+        enemyId: "test-enemy", enemyName: "Testgegner", description: "Test",
+        hp: 500, maxHp: 500, armorClass: 30, attackBonus: 10,
+        damageMin: 2, damageMax: 7, round: 1,
+      },
+    };
+    return withRandom(0.5, () => performAction(state, "attack"));
+  }
+  const easy = runAtDifficulty("easy");
+  const normal = runAtDifficulty("normal");
+  const hard = runAtDifficulty("hard");
+  const legendary = runAtDifficulty("legendary");
+  assert.equal(easy.player.hp, 100);
+  assert.equal(normal.player.hp, 95);
+  assert.equal(hard.player.hp, 94);
+  assert.equal(legendary.player.hp, 93);
+});
+
+test("Alte Spielstände erhalten beim Laden Normal-Schwierigkeit", () => {
+  const legacy = createNewGame(createRogue());
+  delete legacy.difficulty;
+  const parsed = parseGameSave(JSON.stringify(legacy));
+  assert.equal(parsed.difficulty, "normal");
+});
+
+test("Drei manuelle Speicherplätze lassen sich sichern, laden und einzeln löschen", () => {
+  const previousWindow = global.window;
+  const values = new Map();
+  global.window = { localStorage: {
+    getItem: (key) => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key),
+  } };
+  try {
+    const first = createNewGame(createRogue());
+    first.day = 3;
+    saveGameToSlot(1, first);
+    const second = createNewGame(createCharacter("Zweite Figur", "Mensch", "Krieger", BASE_ATTRIBUTES));
+    second.day = 8;
+    saveGameToSlot(2, second);
+    const summaries = listSaveSlots();
+    assert.equal(summaries.length, 3);
+    assert.equal(summaries[0].playerName, "Testheld");
+    assert.equal(summaries[1].playerName, "Zweite Figur");
+    assert.equal(summaries[2], null);
+    assert.equal(loadGameFromSlot(1).day, 3);
+    deleteGameSlot(1);
+    assert.equal(loadGameFromSlot(1), null);
+    assert.equal(loadGameFromSlot(2).day, 8);
+  } finally {
+    if (previousWindow === undefined) delete global.window;
+    else global.window = previousWindow;
+  }
 });

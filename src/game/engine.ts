@@ -10,7 +10,7 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 export function createNewGame(player: GameState["player"]): GameState {
   return {
     version: 1, player, locationId: "aurelion-grossmarkt", day: 1, hour: 8, minute: 0,
-    flags: [], questStatus: "not-started", combat: null,
+    flags: [], questStatus: "not-started", combat: null, difficulty: "normal",
     companions: [], activeCompanionId: null, skills: Object.fromEntries(SKILLS.map((skill) => [skill.id, 0])), talents: [],
     factionReputation: Object.fromEntries(FACTIONS.map((faction) => [faction.id, 0])), joinedFactions: [],
     professions: { smithing: 0, alchemy: 0, leatherwork: 0 }, discoveredLocations: ["aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor", "aurelion-akademie", "aurelion-werkstatt", "aurelion-rathaus", "aurelion-tempel"], sideQuests: {},
@@ -45,9 +45,17 @@ function enemyTurn(state: GameState, defended = false): GameState {
   if (!state.combat) return state;
   const armor = 10 + attributeModifier(state.player.attributes.dexterity) +
     (state.player.inventory.find((i) => i.equipped && i.type === "armor")?.defenseBonus ?? 0);
+  const difficulty = state.difficulty ?? "normal";
+  const tuning = {
+    easy: { attack: -2, damage: -2 },
+    normal: { attack: 0, damage: 0 },
+    hard: { attack: 1, damage: 1 },
+    legendary: { attack: 3, damage: 2 },
+  }[difficulty];
   const die = roll();
-  if (die === 20 || (die !== 1 && die + state.combat.attackBonus >= armor)) {
-    const damage = Math.max(1, roll(state.combat.damageMax - state.combat.damageMin + 1) + state.combat.damageMin - 1 - (defended ? 2 : 0));
+  if (die === 20 || (die !== 1 && die + state.combat.attackBonus + tuning.attack >= armor)) {
+    const baseDamage = roll(state.combat.damageMax - state.combat.damageMin + 1) + state.combat.damageMin - 1;
+    const damage = Math.max(1, baseDamage + tuning.damage - (defended ? 2 : 0));
     const hp = Math.max(0, state.player.hp - damage);
     let next = addLog({ ...state, player: { ...state.player, hp } }, `Der Wegelagerer trifft${defended ? " trotz deiner Deckung" : ""} und verursacht ${damage} Schaden.`, "combat");
     if (hp <= 0) {

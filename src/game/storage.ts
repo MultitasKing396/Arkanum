@@ -15,6 +15,7 @@ function isFiniteNumber(value: unknown): value is number {
 
 export function isGameSave(value: unknown): value is GameState {
   if (!isRecord(value) || value.version !== 1 || !LOCATIONS.includes(value.locationId as LocationId)) return false;
+  if (value.difficulty !== undefined && !["easy", "normal", "hard", "legendary"].includes(String(value.difficulty))) return false;
   if (!isFiniteNumber(value.day) || !isFiniteNumber(value.hour) || !isFiniteNumber(value.minute)) return false;
   if (value.day < 1 || value.hour < 0 || value.hour > 23 || value.minute < 0 || value.minute > 59) return false;
   if (!Array.isArray(value.flags) || !value.flags.every((flag) => typeof flag === "string")) return false;
@@ -57,6 +58,7 @@ export function parseGameSave(raw: string): GameState {
   ];
   return {
     ...game,
+    difficulty: game.difficulty ?? "normal",
     companions: Array.isArray(game.companions) ? game.companions : [],
     activeCompanionId: game.activeCompanionId ?? null,
     skills: game.skills && typeof game.skills === "object" ? game.skills : {},
@@ -102,4 +104,74 @@ export function saveDeveloperGame(state: GameState): void {
 }
 export function deleteDeveloperSave(): void {
   try { window.localStorage.removeItem(DEVELOPER_SAVE_KEY); } catch { /* Ignore unavailable storage. */ }
+}
+
+
+/** Three separate manual save slots. The automatic save and developer save remain independent. */
+const MANUAL_SLOTS_KEY = "arkanum-manual-slots-v1";
+export interface SaveSlotSummary {
+  slot: number;
+  playerName: string;
+  level: number;
+  locationId: LocationId;
+  day: number;
+  savedAt: number;
+}
+const SLOT_NUMBERS = [1, 2, 3] as const;
+
+function readManualSlotData(): Record<string, unknown> {
+  const raw = window.localStorage.getItem(MANUAL_SLOTS_KEY);
+  if (!raw) return {};
+  const parsed: unknown = JSON.parse(raw);
+  return isRecord(parsed) ? parsed : {};
+}
+
+export function listSaveSlots(): (SaveSlotSummary | null)[] {
+  try {
+    const data = readManualSlotData();
+    return SLOT_NUMBERS.map((slot) => {
+      const entry = data[String(slot)];
+      if (!isRecord(entry) || !isFiniteNumber(entry.savedAt) || !isGameSave(entry.game)) return null;
+      const game = parseGameSave(JSON.stringify(entry.game));
+      return {
+        slot,
+        playerName: game.player.name,
+        level: game.player.level,
+        locationId: game.locationId,
+        day: game.day,
+        savedAt: entry.savedAt,
+      };
+    });
+  } catch {
+    return SLOT_NUMBERS.map(() => null);
+  }
+}
+
+export function saveGameToSlot(slot: number, game: GameState): void {
+  if (!SLOT_NUMBERS.includes(slot as 1 | 2 | 3)) throw new Error("Ungültiger Speicherplatz.");
+  const data = readManualSlotData();
+  data[String(slot)] = { savedAt: Date.now(), game };
+  window.localStorage.setItem(MANUAL_SLOTS_KEY, JSON.stringify(data));
+}
+
+export function loadGameFromSlot(slot: number): GameState | null {
+  if (!SLOT_NUMBERS.includes(slot as 1 | 2 | 3)) return null;
+  try {
+    const entry = readManualSlotData()[String(slot)];
+    if (!isRecord(entry) || !isGameSave(entry.game)) return null;
+    return parseGameSave(JSON.stringify(entry.game));
+  } catch {
+    return null;
+  }
+}
+
+export function deleteGameSlot(slot: number): void {
+  if (!SLOT_NUMBERS.includes(slot as 1 | 2 | 3)) return;
+  try {
+    const data = readManualSlotData();
+    delete data[String(slot)];
+    window.localStorage.setItem(MANUAL_SLOTS_KEY, JSON.stringify(data));
+  } catch {
+    // Storage can be disabled or full; leaving the existing slot untouched is safer.
+  }
 }

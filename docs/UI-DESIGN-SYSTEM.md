@@ -38,3 +38,10 @@ Stand: 2026-12-08
 5. Keine Platzhalter-Aktionen; sichtbare Buttons führen reale Aktionen aus.
 6. iPhone zuerst, danach Tablet/Desktop.
 7. Direkt auf main ohne Pull Requests; Regressionstests, Type-Check und Build vor Deployment.
+
+
+## Speichersystem und Schwierigkeitsgrade – ergänzt
+- Drei unabhängige manuelle Speicherplätze wurden neben dem bisherigen Autosave ergänzt.
+- Der bestehende JSON-Export/Import und der separate Entwicklerspielstand bleiben erhalten.
+- Schwierigkeitswahl: Einfach, Normal, Schwer und Legendär. Sie verändert gegnerische Trefferchance und Schaden. Legacy-Saves ohne Feld werden auf Normal migriert.
+- Die dynamische Musik und ein vollständiger Sound-Player benötigen noch passende Audioassets; aktuell ist keine Musik-Wiedergabe integriert.

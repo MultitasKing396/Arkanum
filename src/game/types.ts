@@ -6,6 +6,7 @@ export type LocationId =
   | "aurelion-akademie" | "aurelion-werkstatt" | "aurelion-rathaus" | "aurelion-tempel"
   | "waldpfad" | "banditenlager" | "ruinenpforte" | "ruinenhalle" | "kryptakammer";
 export type QuestStatus = "not-started" | "active" | "complete";
+export type Difficulty = "easy" | "normal" | "hard" | "legendary";
 
 export interface Attributes {
   strength: number; dexterity: number; constitution: number;
@@ -41,6 +42,8 @@ export interface GameState {
   version: 1; player: PlayerCharacter; locationId: LocationId;
   day: number; hour: number; minute: number; flags: string[];
   questStatus: QuestStatus; combat: CombatState | null; logs: GameLogEntry[];
+  /** Absent in older saves; storage migration defaults it to normal. */
+  difficulty?: Difficulty;
   companions?: CompanionState[]; activeCompanionId?: string | null;
   skills?: Record<string, number>; talents?: string[];
   factionReputation?: Record<string, number>; joinedFactions?: string[];

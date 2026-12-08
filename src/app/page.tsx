@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ATTRIBUTE_LABELS, BASE_ATTRIBUTES, CLASS_DESCRIPTIONS, POINT_BUDGET, RACE_DESCRIPTIONS, adjustAttribute, createCharacter, pointBuyCost } from "@/game/character";
 import { LOCATIONS, NPCS } from "@/game/content";
 import { availableActions, createNewGame, getReachableLocations, performAction } from "@/game/engine";
-import { deleteDeveloperSave, deleteSave, loadDeveloperGame, loadGame, parseGameSave, saveDeveloperGame, saveGame } from "@/game/storage";
-import type { Attributes, ClassOrigin, GameState, LocationId, Race } from "@/game/types";
+import { deleteDeveloperSave, deleteGameSlot, deleteSave, listSaveSlots, loadDeveloperGame, loadGame, loadGameFromSlot, parseGameSave, saveDeveloperGame, saveGame, saveGameToSlot, type SaveSlotSummary } from "@/game/storage";
+import type { Attributes, ClassOrigin, Difficulty, GameState, LocationId, Race } from "@/game/types";
 import { FACTIONS, RECIPES, SKILLS, TALENTS } from "@/game/systems";
 
 type Tab = "Abenteuer" | "Handel" | "Charakter" | "Inventar" | "Quests" | "Begleiter" | "Talente" | "Fraktionen" | "Handwerk" | "Erkundung" | "Weltkarte" | "Chronik" | "Einstellungen";
@@ -104,8 +104,9 @@ export default function Home() {
   const [mapRegion, setMapRegion] = useState<"stadt" | "wald">("stadt");
   const [selectedMapLocation, setSelectedMapLocation] = useState<LocationId | null>(null);
   const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
+  const [saveSlots, setSaveSlots] = useState<(SaveSlotSummary | null)[]>([null, null, null]);
 
-  useEffect(() => { setGame(loadGame()); setHydrated(true); }, []);
+  useEffect(() => { setGame(loadGame()); setSaveSlots(listSaveSlots()); setHydrated(true); }, []);
   useEffect(() => { if (hydrated && game) { if (gameMode === "developer") saveDeveloperGame(game); else saveGame(game); } }, [game, hydrated, gameMode]);
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -154,6 +155,33 @@ export default function Home() {
     document.body.appendChild(anchor); anchor.click(); anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setSaveNotice("Sicherung erstellt. Bewahre die JSON-Datei an einem sicheren Ort auf.");
+  }
+  function saveManualSlot(slot: number) {
+    if (!game) return;
+    try {
+      saveGameToSlot(slot, game);
+      setSaveSlots(listSaveSlots());
+      setSaveNotice(`Speicherplatz ${slot} wurde gesichert.`);
+    } catch {
+      setSaveNotice("Der Speicherplatz konnte nicht gesichert werden. Prüfe den freien Gerätespeicher.");
+    }
+  }
+  function loadManualSlot(slot: number) {
+    const restored = loadGameFromSlot(slot);
+    if (!restored) {
+      setSaveNotice("Dieser Speicherplatz enthält keinen gültigen Spielstand mehr.");
+      return;
+    }
+    setGame(restored);
+    setGameMode("normal");
+    setShowStartMenu(false);
+    setTab("Abenteuer");
+    setSaveNotice(`Speicherplatz ${slot} wurde geladen.`);
+  }
+  function removeManualSlot(slot: number) {
+    deleteGameSlot(slot);
+    setSaveSlots(listSaveSlots());
+    setSaveNotice(`Speicherplatz ${slot} wurde gelöscht.`);
   }
   function importSave(file?: File) {
     if (!file) return;
@@ -216,8 +244,8 @@ export default function Home() {
   const activeSection = sectionForTab(tab);
   const sectionTabs = activeSection ? SECTION_TABS[activeSection] : [];
   const sceneArtwork = game.locationId.startsWith("aurelion") ? "./art/aurelion-dusk.svg" : game.locationId.includes("ruinen") || game.locationId === "kryptakammer" ? "./art/sunken-ruins.svg" : "./art/emerald-wilds.svg";
-  const selectedItem = player.inventory.find((item) => item.id === selectedItemId) ?? player.inventory[0] ?? null;
   const filteredItems = player.inventory.filter((item) => inventoryFilter === "Alle" || (inventoryFilter === "Waffen" && item.type === "weapon") || (inventoryFilter === "Rüstungen" && item.type === "armor") || (inventoryFilter === "Verbrauch" && item.type === "consumable") || (inventoryFilter === "Quest" && item.type === "quest"));
+  const selectedItem = filteredItems.find((item) => item.id === selectedItemId) ?? filteredItems[0] ?? null;
   const selectedNpc = NPCS.find((npc) => npc.id === selectedNpcId) ?? null;
   const selectedMapPlace = selectedMapLocation ? LOCATIONS[selectedMapLocation] : null;
   const mapPlaces = Object.entries(LOCATIONS).filter(([id]) => discoveredLocations.has(id as LocationId) || id === game.locationId).filter(([id]) => mapRegion === "stadt" ? id.startsWith("aurelion") : !id.startsWith("aurelion"));
@@ -301,7 +329,16 @@ export default function Home() {
     {tab === "Chronik" && <section className="content-card"><h1>Chronik</h1><div className="log-list full-log">{[...game.logs].reverse().map((entry) => <div className="log-entry" key={entry.id}><time>Tag {entry.day} · {fmtTime(entry.hour,entry.minute)} · {entry.kind.toLocaleUpperCase("de-DE")}</time>{entry.text}</div>)}</div></section>}
     {tab === "Einstellungen" && <section className="content-card"><h1>Einstellungen</h1>
       <div className="setting-row"><div><strong>Spielmenü</strong><p>Zurück zum Startbildschirm oder den separaten Entwicklerspielstand öffnen.</p></div><div className="item-actions"><button className="small-button" onClick={() => setShowStartMenu(true)}>Startmenü</button>{gameMode === "normal" ? <button className="small-button" onClick={openDeveloperMode}>Entwicklermodus öffnen</button> : <button className="small-button" onClick={() => { setGame(loadGame()); setGameMode("normal"); setShowStartMenu(false); }}>Normales Spiel laden</button>}</div></div>
-      <div className="setting-row"><div><strong>Lokaler Spielstand</strong><p>Automatische Speicherung auf diesem Gerät ist aktiv.</p></div><span className="tag">Gespeichert</span></div><div className="setting-row"><div><strong>Sicherung exportieren</strong><p>Lade deinen Charakter, das Inventar und den Questfortschritt als JSON-Datei herunter.</p></div><button className="small-button" onClick={exportSave}>Exportieren</button></div><div className="setting-row"><div><strong>Sicherung importieren</strong><p>Stelle einen zuvor exportierten Arkanum-Spielstand auf diesem Gerät wieder her.</p><input className="file-input" type="file" accept=".json,application/json" onChange={(event) => importSave(event.currentTarget.files?.[0])} /></div></div>{saveNotice && <div className="system-message">{saveNotice}</div>}<div className="setting-row"><div><strong>Neues Abenteuer beginnen</strong><p>Der aktuelle Charakter und Verlauf werden gelöscht.</p></div><button className="danger-button" onClick={() => setShowResetConfirm(true)}>Spielstand löschen</button></div>{showResetConfirm && <div className="system-message"><p>Den gesamten Spielstand wirklich löschen?</p><button className="danger-button" onClick={resetAdventure}>Ja, löschen</button> <button className="small-button" onClick={() => setShowResetConfirm(false)}>Abbrechen</button></div>}<p className="hint">KI-Dialoge, Cloud-Speicherung und geräteübergreifende Spielstände sind noch nicht angeschlossen. Der Prototyp funktioniert ohne Konto und API-Schlüssel.</p></section>}
+      <div className="settings-group"><div className="settings-group-heading"><div className="screen-eyebrow">FORTSCHRITT</div><h2>Speicherstände</h2><p>Automatisches Speichern bleibt aktiv. Zusätzlich kannst du drei unabhängige manuelle Spielstände anlegen.</p></div>
+        <div className="setting-row"><div><strong>Automatischer Spielstand</strong><p>Dein aktuelles Abenteuer wird weiterhin im Hintergrund auf diesem Gerät gesichert.</p></div><span className="tag">Aktiv</span></div>
+        <div className="manual-save-grid">{saveSlots.map((slot,index)=>{const slotNumber=index+1;return <article className="manual-save-card" key={slotNumber}><div className="manual-save-top"><span>SPEICHERPLATZ {slotNumber}</span><span className={slot?"save-state-filled":"save-state-empty"}>{slot?"BELEGT":"LEER"}</span></div>{slot?<><h3>{slot.playerName}</h3><p>Stufe {slot.level} · Tag {slot.day}</p><small>{LOCATIONS[slot.locationId].name} · {new Date(slot.savedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}</small></>:<div className="manual-save-empty">Noch kein Abenteuer abgelegt</div>}<div className="manual-save-actions"><button className="small-button" onClick={()=>saveManualSlot(slotNumber)}>{slot?"Überschreiben":"Speichern"}</button><button className="small-button" disabled={!slot} onClick={()=>loadManualSlot(slotNumber)}>Laden</button><button className="text-action" disabled={!slot} onClick={()=>removeManualSlot(slotNumber)}>Löschen</button></div></article>})}</div>
+        <div className="setting-row"><div><strong>Sicherung exportieren</strong><p>Lade deinen Charakter, das Inventar und den Questfortschritt als JSON-Datei herunter.</p></div><button className="small-button" onClick={exportSave}>Exportieren</button></div>
+        <div className="setting-row"><div><strong>Sicherung importieren</strong><p>Stelle einen zuvor exportierten Arkanum-Spielstand auf diesem Gerät wieder her.</p><input className="file-input" type="file" accept=".json,application/json" onChange={(event) => importSave(event.currentTarget.files?.[0])} /></div></div>
+      </div>
+      <div className="settings-group"><div className="settings-group-heading"><div className="screen-eyebrow">SPIELERLEBNIS</div><h2>Schwierigkeit</h2><p>Die Einstellung wirkt auf Angriffe und Schaden gegnerischer Gegner. Sie kann jederzeit angepasst werden.</p></div>
+        <div className="difficulty-options">{([{id:"easy",label:"Einfach",description:"Gegner treffen seltener und verursachen weniger Schaden."},{id:"normal",label:"Normal",description:"Die ausgewogene Standardherausforderung."},{id:"hard",label:"Schwer",description:"Gegner treffen zuverlässiger und verursachen mehr Schaden."},{id:"legendary",label:"Legendär",description:"Deutlich stärkere Gegnerangriffe für erfahrene Abenteurer."}] as const).map((option)=><button key={option.id} className="difficulty-option" aria-pressed={(game.difficulty??"normal")===option.id} onClick={()=>setGame((current)=>current?{...current,difficulty:option.id}:current)}><span className="difficulty-option-top"><strong>{option.label}</strong><span>{(game.difficulty??"normal")===option.id?"AKTIV":"WÄHLEN"}</span></span><small>{option.description}</small></button>)}</div>
+      </div>
+      {saveNotice && <div className="system-message">{saveNotice}</div><div className="setting-row"><div><strong>Neues Abenteuer beginnen</strong><p>Der aktuelle Charakter und Verlauf werden gelöscht.</p></div><button className="danger-button" onClick={() => setShowResetConfirm(true)}>Spielstand löschen</button></div>{showResetConfirm && <div className="system-message"><p>Den gesamten Spielstand wirklich löschen?</p><button className="danger-button" onClick={resetAdventure}>Ja, löschen</button> <button className="small-button" onClick={() => setShowResetConfirm(false)}>Abbrechen</button></div>}<p className="hint">KI-Dialoge, Cloud-Speicherung und geräteübergreifende Spielstände sind noch nicht angeschlossen. Der Prototyp funktioniert ohne Konto und API-Schlüssel.</p></section>}
     {selectedNpc && <div className="dialogue-backdrop" role="presentation" onClick={()=>setSelectedNpcId(null)}><section className="dialogue-modal" role="dialog" aria-modal="true" aria-labelledby="dialogue-title" onClick={(event)=>event.stopPropagation()}>
       <button className="dialogue-close" aria-label="Gespräch schließen" onClick={()=>setSelectedNpcId(null)}>×</button><div className="dialogue-portrait"><img src={selectedNpc.id==="liva"?"./art/liva-portrait.svg":selectedNpc.id==="mara"?"./art/mara-portrait.svg":selectedNpc.id==="orin"?"./art/orin-portrait.svg":"./art/companion-portrait.svg"} alt={`Portrait von ${selectedNpc.name}`}/></div><div className="dialogue-copy"><span className="screen-eyebrow">{selectedNpc.role}</span><h2 id="dialogue-title">{selectedNpc.name}</h2><p className="dialogue-greeting">„{selectedNpc.greeting}“</p><p>{selectedNpc.description}</p><div className="dialogue-actions"><button className="primary-button" onClick={()=>act(`talk:${selectedNpc.id}`)}>Gespräch beginnen</button><button className="text-action" onClick={()=>setSelectedNpcId(null)}>Später</button></div></div>
     </section></div>}

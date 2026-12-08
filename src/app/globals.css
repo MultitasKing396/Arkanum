@@ -336,3 +336,30 @@ h1,h2,h3,.scene-banner h1,.maker-heading h1{font-family:Georgia,"Times New Roman
 .shop-item p,.system-card p{color:#b8ae9e}.system-list{color:#c8bdab}
 @media(max-width:760px){.character-showcase{grid-template-columns:minmax(0,1fr);gap:13px}.character-art-panel{min-height:240px;max-height:300px}.character-art-panel img{min-height:240px;max-height:300px}.character-overview{gap:16px}.character-lower-grid{grid-template-columns:minmax(0,1fr)}.inventory-layout{grid-template-columns:minmax(0,1fr)}.item-detail-panel{position:static}.detail-art{height:120px}.quest-feature-card{grid-template-columns:minmax(0,1fr)}.quest-feature-art{min-height:150px;max-height:190px}.quest-feature-art img{min-height:150px}.quest-objectives{grid-template-columns:minmax(0,1fr)}.quest-empty-art{grid-template-columns:minmax(0,1fr)}.quest-empty-art img{max-height:180px;object-fit:cover}.companion-feature{grid-template-columns:112px minmax(0,1fr)}.companion-portrait{height:160px}.region-grid{grid-template-columns:minmax(0,1fr)}.map-back-row{align-items:flex-start;flex-direction:column;gap:8px}}
 @media(max-width:520px){.inventory-heading,.journal-heading,.world-map-heading{align-items:flex-start}.inventory-heading{flex-direction:column}.inventory-weight{display:flex;align-items:center;gap:9px;text-align:left;padding:7px 10px}.inventory-weight strong{font-size:1rem}.inventory-weight span{font-size:.52rem}.inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.inventory-item{min-height:128px;padding:8px 5px}.inventory-item-icon{width:57px;height:57px}.inventory-item-icon svg{width:36px;height:36px}.inventory-item>strong{font-size:.63rem}.item-detail-panel{padding:13px}.character-resource-row{grid-template-columns:minmax(0,1fr)}.character-combat-stats{gap:6px}.character-combat-stats>div{padding:9px}.character-combat-stats strong{font-size:1.1rem}.attribute-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.attribute-stat{padding:8px 6px}.companion-feature{grid-template-columns:minmax(0,1fr)}.companion-portrait{height:220px}.companion-portrait img{object-position:center 28%}.dialogue-modal{grid-template-columns:minmax(0,1fr);gap:12px;padding:13px;max-height:90vh}.dialogue-portrait,.dialogue-portrait img{height:190px;min-height:190px;object-fit:cover;object-position:center 20%}.dialogue-copy{padding:3px}.dialogue-copy h2{font-size:1.5rem}.dialogue-actions{margin-top:10px}.dialogue-actions .primary-button{flex:1}.combat-cinematic{min-height:250px;padding:14px}.combat-footer{flex-direction:column;gap:5px}}
+
+
+/* Arkanum — settings, manual save slots and difficulty cards */
+.settings-group{margin:18px 0 25px;padding:17px;border:1px solid #4d412f;border-radius:14px;background:linear-gradient(145deg,#211e19,#181715)}
+.settings-group-heading h2{margin:7px 0 4px;color:#e5cc98;font:500 1.4rem Georgia,serif}
+.settings-group-heading p{max-width:680px;color:#a99f8e;font:.78rem/1.6 system-ui,sans-serif}
+.manual-save-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.manual-save-card{min-width:0;padding:13px;border:1px solid #594a33;border-radius:11px;background:linear-gradient(145deg,#2a241b,#191715)}
+.manual-save-top,.difficulty-option-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.manual-save-top>span:first-child{color:#c6aa72;font:700 .57rem system-ui,sans-serif;letter-spacing:.13em}
+.save-state-filled,.save-state-empty{font:700 .53rem system-ui,sans-serif;letter-spacing:.1em;color:#8db196}
+.save-state-empty{color:#908675}
+.manual-save-card h3{margin:13px 0 4px;color:#ead6aa;font:500 1.15rem Georgia,serif;overflow-wrap:anywhere}
+.manual-save-card p{margin:0 0 5px;color:#c0b49f;font:.73rem system-ui,sans-serif}
+.manual-save-card>small{display:block;min-height:29px;color:#918777;font:.64rem/1.45 system-ui,sans-serif}
+.manual-save-empty{display:grid;place-items:center;min-height:63px;color:#897f70;font:.72rem system-ui,sans-serif}
+.manual-save-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px;padding-top:10px;border-top:1px solid #40382c}
+.manual-save-actions .small-button{flex:1 1 50px;padding:7px 5px;font-size:.62rem}
+.manual-save-actions .text-action{font-size:.64rem}
+.difficulty-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
+.difficulty-option{padding:13px;border:1px solid #4a4031;border-radius:10px;background:#1a1916;text-align:left;color:#e9dfce;transition:border-color .15s,background .15s}
+.difficulty-option[aria-pressed=true]{border-color:#b89552;background:linear-gradient(145deg,#42331e,#231f19);box-shadow:inset 0 0 0 1px #b8955233}
+.difficulty-option-top strong{color:#e4cc98;font:500 1rem Georgia,serif}
+.difficulty-option-top span{color:#ab9670;font:700 .51rem system-ui,sans-serif;letter-spacing:.1em}
+.difficulty-option small{display:block;margin-top:8px;color:#a99f8f;font:.7rem/1.5 system-ui,sans-serif}
+@media(max-width:760px){.manual-save-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.manual-save-grid,.difficulty-options{grid-template-columns:minmax(0,1fr)}.manual-save-actions .small-button{min-height:39px}}
