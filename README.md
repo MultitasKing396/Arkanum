@@ -36,7 +36,7 @@ Prüfungen: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`
 - `src/app`: Next.js-Oberfläche und responsive Gestaltung
 - `src/game`: Charakterbau, Spielzustand, Aktionen und lokale Speicherung
 - `src/engine`: Regelmodule für Würfel und Kampf
-- `src/ai`: Schnittstelle für den späteren KI-Spielleiter
+- `src/ai`: Offline-Intent-Interpreter; generativer KI-Spielleiter mit Backend folgt
 - `prisma`: geplantes persistentes Datenmodell
 - `docs`: Welt-, Regel- und Entwicklungsdokumentation
 
