@@ -1,0 +1,118 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { ATTRIBUTE_LABELS, BASE_ATTRIBUTES, CLASS_DESCRIPTIONS, POINT_BUDGET, RACE_DESCRIPTIONS, adjustAttribute, createCharacter, pointBuyCost } from "@/game/character";
+import { LOCATIONS, NPCS } from "@/game/content";
+import { availableActions, createNewGame, performAction } from "@/game/engine";
+import { deleteSave, loadGame, saveGame } from "@/game/storage";
+import type { Attributes, ClassOrigin, GameState, Race } from "@/game/types";
+
+type Tab = "Abenteuer" | "Charakter" | "Inventar" | "Quests" | "Begleiter" | "Weltkarte" | "Chronik" | "Einstellungen";
+const TABS: Tab[] = ["Abenteuer", "Charakter", "Inventar", "Quests", "Begleiter", "Weltkarte", "Chronik", "Einstellungen"];
+const RACES: Race[] = ["Mensch", "Elf", "Zwerg", "Ork"];
+const CLASSES: ClassOrigin[] = ["Krieger", "Schurke", "Magier", "Waldläufer", "Kleriker", "Barde"];
+const fmtTime = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+
+export default function Home() {
+  const [game, setGame] = useState<GameState | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const [tab, setTab] = useState<Tab>("Abenteuer");
+  const [freeText, setFreeText] = useState("");
+  const [characterName, setCharacterName] = useState("");
+  const [race, setRace] = useState<Race>("Mensch");
+  const [classOrigin, setClassOrigin] = useState<ClassOrigin>("Krieger");
+  const [attributes, setAttributes] = useState<Attributes>(BASE_ATTRIBUTES);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  useEffect(() => { setGame(loadGame()); setHydrated(true); }, []);
+  useEffect(() => { if (hydrated && game) saveGame(game); }, [game, hydrated]);
+
+  const cost = pointBuyCost(attributes);
+  const actions = useMemo(() => game ? availableActions(game) : [], [game]);
+  const location = game ? LOCATIONS[game.locationId] : null;
+  const nearbyNpcs = useMemo(() => game ? NPCS.filter((npc) => npc.locationId === game.locationId) : [], [game]);
+
+  function startAdventure(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!characterName.trim() || cost > POINT_BUDGET) return;
+    setGame(createNewGame(createCharacter(characterName, race, classOrigin, attributes)));
+    setTab("Abenteuer");
+  }
+  function act(command: string) {
+    if (game) setGame(performAction(game, command));
+  }
+  function submitFreeAction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (freeText.trim()) { act(freeText); setFreeText(""); }
+  }
+  function resetAdventure() {
+    deleteSave(); setGame(null); setTab("Abenteuer"); setShowResetConfirm(false);
+    setCharacterName(""); setRace("Mensch"); setClassOrigin("Krieger"); setAttributes(BASE_ATTRIBUTES);
+  }
+
+  if (!hydrated) return <main className="app-shell"><div className="maker"><h1>✦ ARKANUM</h1><p>Die Welt wird vorbereitet …</p></div></main>;
+
+  if (!game) return <main className="app-shell">
+    <form className="maker" onSubmit={startAdventure}>
+      <div className="maker-heading"><div className="brand"><span className="brand-mark">✦</span> ARKANUM</div><h1>Dein Weg beginnt</h1><p>Erstelle deinen Charakter und betrete das Königreich Artemis.</p></div>
+      <label className="field">Name deines Charakters<input value={characterName} onChange={(e) => setCharacterName(e.target.value)} maxLength={24} placeholder="Wie soll man dich nennen?" required /></label>
+      <div className="creator-grid">
+        <section><h2>Volk</h2>{RACES.map((choice) => <button type="button" key={choice} className={race === choice ? "choice selected" : "choice"} onClick={() => setRace(choice)}><strong>{choice}</strong><small>{RACE_DESCRIPTIONS[choice]}</small></button>)}</section>
+        <section><h2>Klasse</h2>{CLASSES.map((choice) => <button type="button" key={choice} className={classOrigin === choice ? "choice selected" : "choice"} onClick={() => setClassOrigin(choice)}><strong>{choice}</strong><small>{CLASS_DESCRIPTIONS[choice]}</small></button>)}</section>
+      </div>
+      <section className="attribute-builder"><div className="section-head"><h2>Attribute verteilen</h2><span className="pill">{POINT_BUDGET - cost} / {POINT_BUDGET} Punkte frei</span></div>
+        {(Object.keys(ATTRIBUTE_LABELS) as (keyof Attributes)[]).map((key) => <div className="attribute-row" key={key}><span>{ATTRIBUTE_LABELS[key]}</span><button type="button" onClick={() => setAttributes((old) => adjustAttribute(old, key, -1))} aria-label="Verringern">−</button><strong>{attributes[key]}</strong><button type="button" disabled={attributes[key] >= 15 || cost >= POINT_BUDGET} onClick={() => setAttributes((old) => adjustAttribute(old, key, 1))} aria-label="Erhöhen">+</button></div>)}
+        <p className="hint">Alle Werte beginnen bei 8. Verteile bis zu 27 Punkte. Volks- und Klassenboni kommen danach hinzu.</p>
+      </section>
+      <button className="primary-button wide" type="submit" disabled={!characterName.trim() || cost > POINT_BUDGET}>Abenteuer beginnen</button>
+    </form>
+    <footer className="footer-note">KÖNIGREICH ARTEMIS · DIE WELT WARTET</footer>
+  </main>;
+
+  const player = game.player;
+  const currentLocation = location!;
+  const latestLog = game.logs[game.logs.length - 1];
+  const weight = player.inventory.reduce((sum, item) => sum + item.weight * item.quantity, 0);
+  const questTitle = "Die verschwundene Lieferung";
+
+  return <main className="app-shell">
+    <header className="topbar">
+      <div className="brand"><span className="brand-mark">✦</span> ARKANUM</div>
+      <div className="top-stats">
+        <div className="top-stat">ORT<strong>{currentLocation.name}</strong></div>
+        <div className="top-stat">ZEIT<strong>Tag {game.day} · {fmtTime(game.hour, game.minute)}</strong></div>
+        <div className="top-stat">LEBEN<strong>{player.hp}/{player.maxHp}</strong><div className="meter"><span style={{ width: `${player.hp / player.maxHp * 100}%` }} /></div></div>
+        <div className="top-stat">MANA<strong>{player.mana}/{player.maxMana}</strong><div className="meter mana"><span style={{ width: `${player.mana / player.maxMana * 100}%` }} /></div></div>
+        <div className="top-stat">MÜNZEN<strong>{player.coins} M</strong></div>
+      </div>
+    </header>
+    <nav className="nav-tabs" aria-label="Spielbereiche">{TABS.map((entry) => <button key={entry} className="nav-tab" aria-pressed={tab === entry} onClick={() => setTab(entry)}>{entry}</button>)}</nav>
+
+    {tab === "Abenteuer" && <div className="layout-grid">
+      <section className="scene-card">
+        <div className="scene-banner"><div><div className="eyebrow">{currentLocation.district}</div><h1>{currentLocation.name}</h1><p>{currentLocation.mood}</p></div></div>
+        <div className="scene-body">
+          {game.combat && <div className="combat-panel"><div className="section-head"><h2>{game.combat.enemyName}</h2><span className="tag danger">Kampf · Runde {game.combat.round}</span></div><p>{game.combat.description}</p><div className="enemy-meter"><span style={{ width: `${game.combat.hp / game.combat.maxHp * 100}%` }} /></div><small>{game.combat.hp} / {game.combat.maxHp} LP</small></div>}
+          <div className="narration"><p>{currentLocation.description}</p>{game.locationId === "aurelion-grossmarkt" && <p>Du bist <strong>{player.name}</strong>, {player.race.toLocaleLowerCase("de-DE")} und {player.classOrigin.toLocaleLowerCase("de-DE")} von Herkunft. Noch kennt dich hier kaum jemand. Doch jede Geschichte beginnt mit einem ersten Schritt.</p>}{game.locationId === "banditenlager" && game.flags.includes("bandit-defeated") && <p>Der Steinbruch ist still geworden. Zwischen den Vorräten liegt die gesuchte Lieferkiste. Das Siegel der Händlergilde ist noch unversehrt.</p>}</div>
+          {latestLog && <div className="system-message">{latestLog.text}</div>}
+          <div className="action-grid">{actions.map((action) => <button key={action.id} className={`game-action ${action.variant ?? ""}`} disabled={action.disabled} onClick={() => act(action.command)}><strong>{action.label}</strong>{action.description && <small>{action.description}</small>}</button>)}</div>
+          <form className="free-action" onSubmit={submitFreeAction}><textarea rows={2} value={freeText} onChange={(e) => setFreeText(e.target.value)} placeholder="Oder beschreibe frei, was du tun möchtest …" /><button className="primary-button" type="submit">Handeln</button></form>
+        </div>
+      </section>
+      <aside className="side-stack">
+        <section className="side-card"><h2>In deiner Nähe</h2>{nearbyNpcs.length ? nearbyNpcs.map((npc) => <div className="npc-row" key={npc.id}><div className="npc-avatar">{npc.initials}</div><div className="npc-meta"><strong>{npc.name}</strong><small>{npc.role}</small></div><button className="small-button" onClick={() => act(`talk:${npc.id}`)}>Sprechen</button></div>) : <p className="muted">Im Moment ist niemand in deiner unmittelbaren Nähe.</p>}</section>
+        <section className="side-card"><h2>Aktueller Auftrag</h2>{game.questStatus === "not-started" ? <div className="quest-mini"><strong>Noch kein Auftrag</strong><p>Im Gildenhaus warten möglicherweise Arbeit und Hinweise auf dich.</p></div> : <div className="quest-mini"><span className="tag">{game.questStatus === "complete" ? "Abgeschlossen" : "Aktiv"}</span><strong>{questTitle}</strong><p>{game.questStatus === "complete" ? "Die Lieferung wurde zu Mara zurückgebracht." : game.flags.includes("goods-found") ? "Die Kiste ist gefunden. Bring sie zu Mara ins Gildenhaus." : "Finde heraus, was mit dem Händlerkarren auf dem Ostweg geschehen ist."}</p></div>}</section>
+        <section className="side-card"><h2>Letzte Ereignisse</h2><div className="log-list">{game.logs.slice(-4).reverse().map((entry) => <div className="log-entry" key={entry.id}><time>{fmtTime(entry.hour, entry.minute)}</time>{entry.text}</div>)}</div></section>
+      </aside>
+    </div>}
+
+    {tab === "Charakter" && <section className="content-card"><h1>{player.name}</h1><p>{player.race} · {player.classOrigin} · Stufe {player.level}</p><div className="stat-grid"><div>Erfahrung<strong>{player.xp} XP</strong></div><div>Lebenspunkte<strong>{player.hp}/{player.maxHp}</strong></div><div>Mana<strong>{player.mana}/{player.maxMana}</strong></div></div><h2>Attribute</h2><div className="stat-grid">{Object.entries(ATTRIBUTE_LABELS).map(([key,label]) => <div key={key}>{label}<strong>{player.attributes[key as keyof Attributes]} ({Math.floor((player.attributes[key as keyof Attributes]-10)/2)})</strong></div>)}</div><p className="hint">Volks- und Klassenboni sind eingerechnet. Proben verwenden den jeweiligen Attributsmodifikator.</p></section>}
+    {tab === "Inventar" && <section className="content-card"><h1>Inventar</h1><p className="muted">Gesamtgewicht: {weight.toFixed(1)} kg.</p>{player.inventory.map((item) => <div className="item-row" key={item.id}><div><strong>{item.name} {item.equipped && <span className="tag">Ausgerüstet</span>}</strong><small>{item.description} · {item.weight} kg · Menge: {item.quantity}</small></div>{item.heal && <button className="small-button" disabled={game.combat !== null || player.hp === player.maxHp} onClick={() => act(`use-item:${item.id}`)}>Benutzen</button>}</div>)}</section>}
+    {tab === "Quests" && <section className="content-card"><h1>Auftragsbuch</h1>{game.questStatus === "not-started" ? <p className="empty-state">Du hast noch keinen Auftrag angenommen. Besuche das Gildenviertel und sieh dir das Auftragsbrett an.</p> : <div className="quest-mini"><span className="tag">{game.questStatus === "complete" ? "Abgeschlossen" : "Aktiv"}</span><h2>{questTitle}</h2><p>{game.questStatus === "complete" ? "Du hast die versiegelte Lieferung zu Mara zurückgebracht." : game.flags.includes("goods-found") ? "Kehre mit der Kiste zu Mara im Gildenhaus zurück." : "Finde die verschwundene Händlerlieferung auf dem Ostweg."}</p></div>}</section>}
+    {tab === "Begleiter" && <section className="content-card"><h1>Begleiter</h1><p className="empty-state">Du reist derzeit allein. Begleiter mit eigenen Zielen, Fähigkeiten und Erinnerungen sind für einen späteren Abschnitt vorgesehen.</p></section>}
+    {tab === "Weltkarte" && <section className="content-card"><h1>Bekannte Orte</h1><p className="muted">Wähle einen bekannten Ort, um dorthin zu reisen.</p><div className="map-list">{Object.entries(LOCATIONS).filter(([id]) => id !== "banditenlager" || game.questStatus !== "not-started" || game.flags.includes("heard-road-rumor")).map(([id, place]) => <button key={id} className={game.locationId === id ? "map-place current" : "map-place"} disabled={!!game.combat} onClick={() => act(`travel:${id}`)}><strong>{place.name}</strong><small>{place.district}{game.locationId === id ? " · Dein Standort" : ""}</small></button>)}</div></section>}
+    {tab === "Chronik" && <section className="content-card"><h1>Chronik</h1><div className="log-list full-log">{[...game.logs].reverse().map((entry) => <div className="log-entry" key={entry.id}><time>Tag {entry.day} · {fmtTime(entry.hour,entry.minute)} · {entry.kind.toLocaleUpperCase("de-DE")}</time>{entry.text}</div>)}</div></section>}
+    {tab === "Einstellungen" && <section className="content-card"><h1>Einstellungen</h1><div className="setting-row"><div><strong>Lokaler Spielstand</strong><p>Automatische Speicherung auf diesem Gerät ist aktiv.</p></div><span className="tag">Gespeichert</span></div><div className="setting-row"><div><strong>Neues Abenteuer beginnen</strong><p>Der aktuelle Charakter und Verlauf werden gelöscht.</p></div><button className="danger-button" onClick={() => setShowResetConfirm(true)}>Spielstand löschen</button></div>{showResetConfirm && <div className="system-message"><p>Den gesamten Spielstand wirklich löschen?</p><button className="danger-button" onClick={resetAdventure}>Ja, löschen</button> <button className="small-button" onClick={() => setShowResetConfirm(false)}>Abbrechen</button></div>}<p className="hint">KI-Dialoge, Cloud-Speicherung und geräteübergreifende Spielstände sind noch nicht angeschlossen. Der Prototyp funktioniert ohne Konto und API-Schlüssel.</p></section>}
+    <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS</footer>
+  </main>;
+}
