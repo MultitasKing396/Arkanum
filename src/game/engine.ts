@@ -133,6 +133,14 @@ function handleTalk(state: GameState, npcId: string): GameState {
   return next;
 }
 
+export function getReachableLocations(state: GameState): LocationId[] {
+  if (state.combat) return [];
+  return availableActions(state)
+    .map((action) => action.command)
+    .filter((command) => command.startsWith("travel:"))
+    .map((command) => command.slice(7) as LocationId);
+}
+
 export function availableActions(state: GameState): GameAction[] {
   if (state.combat) {
     const actions: GameAction[] = [
@@ -196,6 +204,9 @@ export function performAction(input: GameState, command: string): GameState {
   if (command.startsWith("travel:")) {
     const destination = command.slice(7) as LocationId;
     if (!(destination in LOCATIONS)) return addLog(input, "Dorthin führt von hier kein bekannter Weg.", "system");
+    if (!availableActions(input).some((action) => action.command === `travel:${destination}`)) {
+      return addLog(input, "Von hier führt kein direkter Weg dorthin. Reise zunächst zu einem angrenzenden Ort.", "system");
+    }
     if (destination === "banditenlager" && input.questStatus !== "active" && !input.flags.includes("heard-road-rumor")) {
       return addLog(input, "Du kennst den Weg zum Steinbruch noch nicht. Sprich mit Reisenden oder nimm einen Auftrag der Gilde an.", "system");
     }
