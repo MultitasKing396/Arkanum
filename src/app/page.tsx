@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ATTRIBUTE_LABELS, BASE_ATTRIBUTES, CLASS_DESCRIPTIONS, POINT_BUDGET, RACE_DESCRIPTIONS, adjustAttribute, createCharacter, pointBuyCost } from "@/game/character";
 import { LOCATIONS, NPCS } from "@/game/content";
 import { availableActions, createNewGame, performAction } from "@/game/engine";
-import { deleteSave, loadGame, saveGame } from "@/game/storage";
+import { deleteSave, loadGame, parseGameSave, saveGame } from "@/game/storage";
 import type { Attributes, ClassOrigin, GameState, Race } from "@/game/types";
 
 type Tab = "Abenteuer" | "Charakter" | "Inventar" | "Quests" | "Begleiter" | "Weltkarte" | "Chronik" | "Einstellungen";
@@ -23,6 +23,7 @@ export default function Home() {
   const [classOrigin, setClassOrigin] = useState<ClassOrigin>("Krieger");
   const [attributes, setAttributes] = useState<Attributes>(BASE_ATTRIBUTES);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
 
   useEffect(() => { setGame(loadGame()); setHydrated(true); }, []);
   useEffect(() => { if (hydrated && game) saveGame(game); }, [game, hydrated]);
@@ -46,8 +47,34 @@ export default function Home() {
     if (freeText.trim()) { act(freeText); setFreeText(""); }
   }
   function resetAdventure() {
-    deleteSave(); setGame(null); setTab("Abenteuer"); setShowResetConfirm(false);
+    deleteSave(); setGame(null); setTab("Abenteuer"); setShowResetConfirm(false); setSaveNotice(null);
     setCharacterName(""); setRace("Mensch"); setClassOrigin("Krieger"); setAttributes(BASE_ATTRIBUTES);
+  }
+  function exportSave() {
+    if (!game) return;
+    const blob = new Blob([JSON.stringify(game, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const safeName = player.name.normalize("NFKD").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 30) || "Charakter";
+    anchor.href = url; anchor.download = `arkanum-${safeName}.json`;
+    document.body.appendChild(anchor); anchor.click(); anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setSaveNotice("Sicherung erstellt. Bewahre die JSON-Datei an einem sicheren Ort auf.");
+  }
+  function importSave(file?: File) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const restored = parseGameSave(String(reader.result ?? ""));
+        setGame(restored); setTab("Abenteuer");
+        setSaveNotice("Spielstand erfolgreich wiederhergestellt.");
+      } catch {
+        setSaveNotice("Import fehlgeschlagen: Die Datei ist kein gültiger Arkanum-Spielstand der Version 0.1.");
+      }
+    };
+    reader.onerror = () => setSaveNotice("Die Sicherungsdatei konnte nicht gelesen werden.");
+    reader.readAsText(file);
   }
 
   if (!hydrated) return <main className="app-shell"><div className="maker"><h1>✦ ARKANUM</h1><p>Die Welt wird vorbereitet …</p></div></main>;
@@ -112,7 +139,7 @@ export default function Home() {
     {tab === "Begleiter" && <section className="content-card"><h1>Begleiter</h1><p className="empty-state">Du reist derzeit allein. Begleiter mit eigenen Zielen, Fähigkeiten und Erinnerungen sind für einen späteren Abschnitt vorgesehen.</p></section>}
     {tab === "Weltkarte" && <section className="content-card"><h1>Bekannte Orte</h1><p className="muted">Wähle einen bekannten Ort, um dorthin zu reisen.</p><div className="map-list">{Object.entries(LOCATIONS).filter(([id]) => id !== "banditenlager" || game.questStatus !== "not-started" || game.flags.includes("heard-road-rumor")).map(([id, place]) => <button key={id} className={game.locationId === id ? "map-place current" : "map-place"} disabled={!!game.combat} onClick={() => act(`travel:${id}`)}><strong>{place.name}</strong><small>{place.district}{game.locationId === id ? " · Dein Standort" : ""}</small></button>)}</div></section>}
     {tab === "Chronik" && <section className="content-card"><h1>Chronik</h1><div className="log-list full-log">{[...game.logs].reverse().map((entry) => <div className="log-entry" key={entry.id}><time>Tag {entry.day} · {fmtTime(entry.hour,entry.minute)} · {entry.kind.toLocaleUpperCase("de-DE")}</time>{entry.text}</div>)}</div></section>}
-    {tab === "Einstellungen" && <section className="content-card"><h1>Einstellungen</h1><div className="setting-row"><div><strong>Lokaler Spielstand</strong><p>Automatische Speicherung auf diesem Gerät ist aktiv.</p></div><span className="tag">Gespeichert</span></div><div className="setting-row"><div><strong>Neues Abenteuer beginnen</strong><p>Der aktuelle Charakter und Verlauf werden gelöscht.</p></div><button className="danger-button" onClick={() => setShowResetConfirm(true)}>Spielstand löschen</button></div>{showResetConfirm && <div className="system-message"><p>Den gesamten Spielstand wirklich löschen?</p><button className="danger-button" onClick={resetAdventure}>Ja, löschen</button> <button className="small-button" onClick={() => setShowResetConfirm(false)}>Abbrechen</button></div>}<p className="hint">KI-Dialoge, Cloud-Speicherung und geräteübergreifende Spielstände sind noch nicht angeschlossen. Der Prototyp funktioniert ohne Konto und API-Schlüssel.</p></section>}
+    {tab === "Einstellungen" && <section className="content-card"><h1>Einstellungen</h1><div className="setting-row"><div><strong>Lokaler Spielstand</strong><p>Automatische Speicherung auf diesem Gerät ist aktiv.</p></div><span className="tag">Gespeichert</span></div><div className="setting-row"><div><strong>Sicherung exportieren</strong><p>Lade deinen Charakter, das Inventar und den Questfortschritt als JSON-Datei herunter.</p></div><button className="small-button" onClick={exportSave}>Exportieren</button></div><div className="setting-row"><div><strong>Sicherung importieren</strong><p>Stelle einen zuvor exportierten Arkanum-Spielstand auf diesem Gerät wieder her.</p><input className="file-input" type="file" accept=".json,application/json" onChange={(event) => importSave(event.currentTarget.files?.[0])} /></div></div>{saveNotice && <div className="system-message">{saveNotice}</div>}<div className="setting-row"><div><strong>Neues Abenteuer beginnen</strong><p>Der aktuelle Charakter und Verlauf werden gelöscht.</p></div><button className="danger-button" onClick={() => setShowResetConfirm(true)}>Spielstand löschen</button></div>{showResetConfirm && <div className="system-message"><p>Den gesamten Spielstand wirklich löschen?</p><button className="danger-button" onClick={resetAdventure}>Ja, löschen</button> <button className="small-button" onClick={() => setShowResetConfirm(false)}>Abbrechen</button></div>}<p className="hint">KI-Dialoge, Cloud-Speicherung und geräteübergreifende Spielstände sind noch nicht angeschlossen. Der Prototyp funktioniert ohne Konto und API-Schlüssel.</p></section>}
     <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS</footer>
   </main>;
 }
