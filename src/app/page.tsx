@@ -39,7 +39,7 @@ function NavigationIcon({ name }: { name: MainSection }) {
 const SCENE_ARTWORK: Record<LocationId, string> = {
   "aurelion-grossmarkt": "./art/scene-market.svg",
   "aurelion-gildenviertel": "./art/scene-guild.svg",
-  "aurelion-schenke": "./art/scene-inn.svg",
+  "aurelion-schenke": "./art/scene-inn.webp",
   "aurelion-stadttor": "./art/scene-gate.svg",
   "aurelion-akademie": "./art/scene-academy.svg",
   "aurelion-werkstatt": "./art/scene-forge.svg",
@@ -125,19 +125,19 @@ const fmtTime = (hour: number, minute: number) => `${String(hour).padStart(2, "0
 
 function createDeveloperGame(): GameState {
   const base: Attributes = { strength: 13, dexterity: 13, constitution: 12, intelligence: 13, wisdom: 12, charisma: 12 };
-  const character = createCharacter("Arkanum-Entwickler", "Zwerg", "Krieger", base);
-  character.level = 10;
-  character.xp = 450;
-  character.attributes = { strength: 20, dexterity: 18, constitution: 20, intelligence: 18, wisdom: 18, charisma: 18 };
-  character.maxHp = 150;
-  character.hp = 150;
-  character.maxMana = 100;
-  character.mana = 100;
-  character.coins = 10000;
+  const character = createCharacter("Der Seraphim", "Elf", "Kleriker", base);
+  character.level = 100;
+  character.xp = 999999;
+  character.attributes = { strength: 50, dexterity: 50, constitution: 50, intelligence: 50, wisdom: 50, charisma: 50 };
+  character.maxHp = 9999;
+  character.hp = 9999;
+  character.maxMana = 9999;
+  character.mana = 9999;
+  character.coins = 999999;
   character.inventory = [
-    { id: "dev-steel-sword", name: "Meisterklinge", description: "Hochwertige Testwaffe. Angriff +5.", type: "weapon", quantity: 1, weight: 2.2, value: 250, attackBonus: 5, equipped: true },
+    { id: "dev-steel-sword", name: "Meisterklinge", description: "Eine himmlische Klinge, geschmiedet aus Licht. Angriff +99.", type: "weapon", quantity: 1, weight: 2.2, value: 99999, attackBonus: 99, equipped: true },
     { id: "dev-arcane-staff", name: "Runenstab", description: "Ein mächtiger Stab für Ausrüstungstests. Angriff +4.", type: "weapon", quantity: 1, weight: 1.8, value: 220, attackBonus: 4 },
-    { id: "dev-dragon-armor", name: "Drachenplattenrüstung", description: "Schwere Test-Rüstung. Verteidigung +5.", type: "armor", quantity: 1, weight: 12, value: 400, defenseBonus: 5, equipped: true },
+    { id: "dev-dragon-armor", name: "Drachenplattenrüstung", description: "Strahlende Seraphim-Rüstung. Verteidigung +99.", type: "armor", quantity: 1, weight: 12, value: 99999, defenseBonus: 99, equipped: true },
     { id: "dev-leather-armor", name: "Gehärteter Lederharnisch", description: "Alternative Rüstung. Verteidigung +2.", type: "armor", quantity: 1, weight: 4, value: 120, defenseBonus: 2 },
     { id: "dev-potions", name: "Heiltrank", description: "Stellt 8 Lebenspunkte wieder her.", type: "consumable", quantity: 20, weight: 0.5, value: 8, heal: 8 },
     { id: "dev-bread", name: "Reiseproviant", description: "Stellt bei Verwendung 2 LP wieder her.", type: "consumable", quantity: 20, weight: 0.3, value: 2, heal: 2 },
@@ -152,7 +152,7 @@ function createDeveloperGame(): GameState {
     questStatus: "active",
     logs: [
       ...game.logs,
-      { id: "dev-welcome", day: 7, hour: 10, minute: 0, text: "Entwicklerspielstand geladen. Dieser Charakter besitzt starke Werte, umfangreiche Ausrüstung und ausreichend Münzen zum Testen.", kind: "system" },
+      { id: "dev-welcome", day: 7, hour: 10, minute: 0, text: "Der Seraphim ist erwacht. Dieses einzigartige himmlische Wesen trägt die Macht eines Entwicklers in sich und dient ausschließlich zum Testen der Welt.", kind: "system" },
     ],
   };
 }
@@ -220,7 +220,10 @@ export default function Home() {
   const reachableLocations = useMemo(() => new Set(game ? [game.locationId, ...getReachableLocations(game)] : []), [game]);
 
   function openDeveloperMode() {
-    setGame(loadDeveloperGame() ?? createDeveloperGame());
+    const savedDeveloper = loadDeveloperGame();
+    const developerGame = savedDeveloper?.player?.name === "Der Seraphim" && savedDeveloper.player.race === "Elf" ? savedDeveloper : createDeveloperGame();
+    saveDeveloperGame(developerGame);
+    setGame(developerGame);
     setGameMode("developer");
     setTab("Abenteuer");
     setShowStartMenu(false);
@@ -307,7 +310,7 @@ export default function Home() {
       <button className="choice start-choice" onClick={() => { setGame(null); setGameMode("normal"); setShowStartMenu(false); }}><strong>Neues Abenteuer beginnen</strong><small>Erstelle eine neue Figur im Königreich Artemis.</small></button>
       <button className="choice start-choice developer-choice" onClick={openDeveloperMode}><strong>Entwicklermodus öffnen</strong><small>Separater Testspielstand mit starken Werten, Ausrüstung und Münzen.</small></button>
     </section>
-    <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS · VERSION 1.2</footer>
+    <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS · VERSION 1.3</footer>
   </main>;
 
   if (!game) return <main className="app-shell">
@@ -378,6 +381,7 @@ export default function Home() {
           <p>{currentLocation.mood}</p>
         </div>
         <div className="immersive-scene-signature"><span>✦</span> KÖNIGREICH ARTEMIS</div>
+        {gameMode === "developer" && <div className="developer-world-ribbon">✦ ENTWICKLERMODUS · HIMMLISCHER WÄCHTER</div>}
       </div>
       <div className="immersive-story">
         {game.combat && <div className="combat-panel combat-cinematic"><div className="combat-backdrop"><img src="./art/crypt-guardian.svg" alt="Ein mächtiger Gegner erhebt sich"/></div><div className="combat-heading"><span className="screen-eyebrow">GEFÄHRLICHE BEGEGNUNG</span><span className="tag danger">RUNDE {game.combat.round}</span></div><h2>{game.combat.enemyName}</h2><p>{game.combat.description}</p><div className="enemy-health-label"><span>GEGNERISCHE LEBENSKRAFT</span><strong>{game.combat.hp} / {game.combat.maxHp}</strong></div><div className="enemy-meter"><span style={{width:`${Math.max(0,game.combat.hp/game.combat.maxHp*100)}%`}}/></div>{(game.combat.effects??[]).length>0&&<div className="combat-effects">{game.combat.effects!.map((effect)=><span className="tag danger" key={effect.id}>{effect.name} · {effect.turns} Runden</span>)}</div>}<div className="combat-footer"><span>LEBEN {player.hp}/{player.maxHp}</span><span>{activeCompanions.length?activeCompanions.map((companion)=>companion.name).join(" + ")+" an deiner Seite":"Du kämpfst allein"}</span></div></div>}
@@ -406,8 +410,12 @@ export default function Home() {
     </section>}
 
     {tab === "Charakter" && <section className="content-card character-screen"><div className="screen-eyebrow">DER HELD VON ARTEMIS</div>
- <div className="character-showcase"><div className="character-art-panel"><CharacterIllustration race={player.race} classOrigin={player.classOrigin} weapon={equippedWeapon?.name} armor={equippedArmor?.name} /><span className="character-level">STUFE {player.level}</span></div>
- <div className="character-overview"><div className="character-nameplate"><h1>{player.name}</h1><p>{player.race} · {player.classOrigin}</p><span className="character-origin">Abenteurer des Königreichs Artemis</span></div>
+ <div className="character-showcase"><div className={gameMode === "developer" ? "character-art-panel developer-character-art" : "character-art-panel"}>
+   {gameMode === "developer" ? <img className="profile-artwork" src="./art/developer-guardian.webp" alt="Himmlischer Wächter – besonderes Entwicklerprofil" /> : player.race === "Elf" ? <img className="profile-artwork" src="./art/elf-hero.webp" alt="Dein elfischer Charakter in detailreicher Waldläuferausrüstung" /> : <CharacterIllustration race={player.race} classOrigin={player.classOrigin} weapon={equippedWeapon?.name} armor={equippedArmor?.name} />}
+   {gameMode === "developer" && <span className="developer-profile-mark">✦ ENTWICKLERGESTALT · HIMMLISCHER WÄCHTER</span>}
+   <span className="character-level">{gameMode === "developer" ? "STUFE ∞" : `STUFE ${player.level}`}</span>
+ </div>
+ <div className="character-overview"><div className="character-nameplate"><h1>{gameMode === "developer" ? "Der Seraphim" : player.name}</h1><p>{gameMode === "developer" ? "Himmlischer Wächter · Entwicklerklasse" : `${player.race} · ${player.classOrigin}`}</p><span className="character-origin">{gameMode === "developer" ? "Unbegrenztes Testwesen · Entwicklerprofil" : "Abenteurer des Königreichs Artemis"}</span></div>
  <div className="character-xp"><div><span>ERFAHRUNG</span><strong>{player.xp} / {player.level*100} XP</strong></div><div className="xp-track"><span style={{width:`${Math.min(100,player.xp/(player.level*100)*100)}%`}}/></div></div>
  <div className="character-combat-stats"><div><span>ANGRIFF</span><strong>{attackValue}</strong></div><div><span>VERTEIDIGUNG</span><strong>{defenseValue}</strong></div><div><span>GOLD</span><strong>{player.coins} M</strong></div></div></div></div>
  <div className="character-resource-row"><div className="resource-card health"><div><span>LEBENSPUNKTE</span><strong>{player.hp} / {player.maxHp}</strong></div><div className="resource-track"><span style={{width:`${Math.max(0,player.hp/player.maxHp*100)}%`}}/></div></div><div className="resource-card mana"><div><span>MANA</span><strong>{player.mana} / {player.maxMana}</strong></div><div className="resource-track"><span style={{width:`${player.maxMana?Math.max(0,player.mana/player.maxMana*100):0}%`}}/></div></div></div>

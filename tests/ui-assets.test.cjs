@@ -48,3 +48,19 @@ test("player character illustration adapts to race, class and equipment", () => 
   assert.match(page, /weapon=\{equippedWeapon\?\.name\} armor=\{equippedArmor\?\.name\}/);
   assert.match(page, /race=\{race\} classOrigin=\{classOrigin\}/);
 });
+
+test("cinematic hero, developer guardian and tavern scene assets are wired into the game", () => {
+  const page = fs.readFileSync(path.join(root, "src", "app", "page.tsx"), "utf8");
+  for (const asset of ["elf-hero.webp", "developer-guardian.webp", "scene-inn.webp"]) assert.ok(fs.existsSync(path.join(root, "public", "art", asset)), asset + " should exist");
+  assert.match(page, /player\.race === "Elf" \? <img className="profile-artwork"/);
+  assert.match(page, /gameMode === "developer" \? <img className="profile-artwork"/);
+  assert.match(page, /Himmlischer Wächter/);
+});
+
+test("developer profile is a separate angelic Elf test character and migrates older saves", () => {
+  const page = fs.readFileSync(path.join(root, "src", "app", "page.tsx"), "utf8");
+  assert.match(page, /createCharacter\("Der Seraphim", "Elf", "Kleriker"/);
+  assert.match(page, /savedDeveloper\?\.player\?\.name === "Der Seraphim"/);
+  assert.match(page, /saveDeveloperGame\(developerGame\)/);
+  assert.match(page, /ENTWICKLERGESTALT/);
+});

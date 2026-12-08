@@ -666,3 +666,26 @@ h1,h2,h3,.scene-banner h1,.maker-heading h1{font-family:Georgia,"Times New Roman
 .creator-hero-art{height:clamp(240px,38vw,390px);background:#191714}
 .creator-hero-art .hero-illustration{display:block;width:100%;height:100%;object-fit:contain;object-position:center 36%;filter:drop-shadow(0 12px 24px #000b)}
 @media(max-width:720px){.character-showcase{grid-template-columns:1fr}.character-art-panel,.character-art-panel .hero-illustration{min-height:390px}.character-art-panel{max-height:510px}.creator-hero-art{height:300px}.illustrated-map img{aspect-ratio:4/3}.map-overlay-title strong{font-size:.92rem}}
+
+
+/* Arkanum 1.3 – cinematic illustrated presentation */
+.immersive-scene{min-height:clamp(340px,46vh,520px);border:1px solid #80633a;border-radius:4px 4px 18px 18px;box-shadow:0 22px 60px #000b,inset 0 0 0 1px #e4c78b22}
+.immersive-scene-art{background-position:center 52%;filter:saturate(1.08) contrast(1.04)}
+.immersive-scene-shade{background:linear-gradient(180deg,#07090b16 0%,#080b0c12 34%,#080b0de8 100%),linear-gradient(90deg,#080b0c66,transparent 76%)}
+.immersive-scene-heading h1{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.02em}
+.immersive-story{max-width:920px;padding-top:clamp(22px,4vw,36px)}
+.immersive-narration{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.05rem,2.4vw,1.22rem);line-height:1.72;color:#e8dfd1}
+.action-heading h2{font-family:Georgia,"Times New Roman",serif;color:#f0d7a4}
+.immersive-actions{gap:12px}
+.immersive-actions .game-action{min-height:72px;border:1px solid #80633a;border-radius:15px;background:linear-gradient(110deg,#242328f5,#303039f5);box-shadow:inset 0 1px #ffffff12,0 8px 18px #0005;text-align:left;padding:17px 22px}
+.immersive-actions .game-action strong{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1rem,3vw,1.22rem);color:#f0d7a4}
+.immersive-actions .game-action:active{border-color:#e6bb6e;box-shadow:0 0 0 2px #d5a65355,inset 0 0 22px #b67a2822}
+.character-art-panel{min-height:500px;background:radial-gradient(ellipse at 50% 30%,#5b674d,#25291f 58%,#11130f 100%)}
+.character-art-panel .profile-artwork{display:block;width:100%;height:100%;min-height:500px;object-fit:cover;object-position:center 28%;filter:drop-shadow(0 18px 24px #000c)}
+.developer-character-art{background:radial-gradient(ellipse at 50% 32%,#8c6b31,#302414 52%,#0e0c0a 100%);border-color:#d6a94f;box-shadow:0 0 32px #d9a84933,inset 0 0 60px #f7d58c22}
+.developer-character-art .profile-artwork{object-position:center 35%;filter:drop-shadow(0 0 25px #f7d58c66)}
+.developer-profile-mark,.developer-world-ribbon{position:absolute;z-index:3;left:12px;right:12px;text-align:center;padding:9px 12px;border:1px solid #d5ad5d;border-radius:10px;background:linear-gradient(90deg,#241a0beF,#6e4b19eF,#241a0beF);color:#ffe7a7;font:700 .65rem/1.35 system-ui,sans-serif;letter-spacing:.13em;text-shadow:0 1px 5px #000}
+.developer-profile-mark{bottom:52px}
+.developer-world-ribbon{top:48px;left:auto;right:16px;width:max-content;max-width:calc(100% - 32px)}
+.character-art-panel .character-level{z-index:4}
+@media(max-width:720px){.immersive-scene{min-height:clamp(330px,43vh,430px)}.immersive-story{padding:20px 17px 28px}.immersive-actions .game-action{min-height:68px;padding:15px 17px}.character-art-panel,.character-art-panel .profile-artwork{min-height:430px;max-height:560px}}
