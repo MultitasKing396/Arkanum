@@ -18,7 +18,8 @@ Ein erzählerisches, reaktives Fantasy-Rollenspiel als mobile-first Web-App. Die
 | Regel-Engine | Proben, Kampf, Ressourcen, Belohnungen | 0.1 Basis vorhanden |
 | Spielzustand | Ort, Zeit, Flags, Queststatus, Inventar | 0.1 vorhanden |
 | Save-System | lokale Persistenz im Browser | 0.1 vorhanden |
-| KI-Spielleiter | Interpretation, Dialog, Erzählung | Schnittstelle vorbereitet |
+| Intent-Interpreter | sichere Zuordnung freier Texte zu bekannten Aktionen | 0.8 regelbasierter Offline-Interpreter |
+| KI-Spielleiter | generative Interpretation, Dialog, Erzählung | Adaptertyp vorhanden; kein Modell/Backend verbunden |
 | Datenbank | Kampagnen, Charaktere, NPCs, Quests, Ereignisse | Prisma-Schema, noch nicht verbunden |
 | Bildsystem | Szenen- und NPC-Bilder, Cache | später |
 
