@@ -1,0 +1,58 @@
+# Arkanum – technischer Entwicklungsplan
+
+## Produktziel
+Ein erzählerisches, reaktives Fantasy-Rollenspiel als mobile-first Web-App. Die Spielwelt soll glaubwürdig auf Entscheidungen reagieren, ohne eine vollständige Welt in Echtzeit simulieren zu müssen.
+
+## Verbindliche Architekturregeln
+- Die Spiel-Engine besitzt den kanonischen Spielzustand.
+- KI-Modelle dürfen Dialoge, Erzähltexte und Questvorschläge erstellen, aber nicht direkt Datenbankzustände verändern.
+- Alle KI-Vorschläge werden strukturiert validiert, gegen Regeln geprüft und erst dann angewendet.
+- NPCs und Fraktionen werden ereignisgesteuert simuliert; Hintergrundaktivität wird nicht für jede Figur sekündlich berechnet.
+- Der Prototyp bleibt zunächst Singleplayer und browserbasiert.
+
+## Bausteine
+
+| Bereich | Verantwortung | Stand |
+|---|---|---|
+| Web-Client | Darstellung, Charakterbau, Eingabe, Journal | 0.1 vorhanden |
+| Regel-Engine | Proben, Kampf, Ressourcen, Belohnungen | 0.1 Basis vorhanden |
+| Spielzustand | Ort, Zeit, Flags, Queststatus, Inventar | 0.1 vorhanden |
+| Save-System | lokale Persistenz im Browser | 0.1 vorhanden |
+| KI-Spielleiter | Interpretation, Dialog, Erzählung | Schnittstelle vorbereitet |
+| Datenbank | Kampagnen, Charaktere, NPCs, Quests, Ereignisse | Prisma-Schema, noch nicht verbunden |
+| Bildsystem | Szenen- und NPC-Bilder, Cache | später |
+
+## Spielzug-Workflow
+1. Spieler wählt eine vorgeschlagene Aktion oder gibt Text ein.
+2. Die Eingabe wird in eine Aktion oder einen KI-Vorschlag übersetzt.
+3. Die Engine prüft Voraussetzungen und Berechtigungen.
+4. Würfel und Regeln werden ausgeführt.
+5. Der kanonische Zustand wird aktualisiert.
+6. Die Erzählung beschreibt das Ergebnis.
+7. Der Spielstand wird gespeichert.
+
+## Nächste Entwicklungsstufen
+
+### 0.2 – stabiler Kern
+- Engine in isolierte, unit-testbare Module teilen
+- serverseitige Aktionsvalidierung und API
+- robuste Save-Migrationen und mehrere Speicherstände
+- vollständige Klassenfähigkeiten, Zustände und Ausrüstungsregeln
+
+### 0.3 – KI-Spielleiter
+- austauschbarer Modelladapter
+- strukturierte Aktionsvorschläge mit Schema-Validierung
+- NPC-Gedächtnis und kontextbezogene Dialoge
+- Schutz vor erfundenen Items, Würfen und nicht autorisierten Zustandsänderungen
+
+### 0.4 – Aurelion erweitern
+- weitere Stadtviertel und Orte
+- Händler, Preise, Ausrüstung und Training
+- mehrere Questpfade und Konsequenzen
+- Wachen, Gilden und wiederkehrende NPCs
+
+### 0.5 – Persistenz und Medien
+- PostgreSQL/Prisma anbinden
+- mehrere Geräte und Kampagnen
+- Bildgenerierung mit Asset-Cache
+- verbesserte Karte und Ortsdarstellung
