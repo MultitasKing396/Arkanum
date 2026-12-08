@@ -390,3 +390,76 @@ h1,h2,h3,.scene-banner h1,.maker-heading h1{font-family:Georgia,"Times New Roman
 .world-event-banner strong{display:block;color:#d9bd7d;font:700 .68rem system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase}
 .world-event-banner p{margin:5px 0 0;color:#b9b29f;font:.78rem/1.5 system-ui,sans-serif}
 .combat-effects{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+
+
+/* Arkanum 0.9 — immersive, scene-first play experience */
+.immersive-shell{max-width:980px;padding:calc(8px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom))}
+.immersive-game{width:100%;min-width:0;animation:scene-arrive .32s ease both}
+.immersive-scene{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:clamp(310px,43vh,470px);overflow:hidden;border:1px solid #55452f;border-radius:0 0 20px 20px;background:#171613;box-shadow:0 20px 55px #0008}
+.immersive-scene-art{position:absolute;z-index:-3;inset:0;background-size:cover;background-position:center 55%;transform:scale(1.015);animation:scene-image-settle .75s ease both}
+.immersive-scene-shade{position:absolute;z-index:-2;inset:0;background:linear-gradient(180deg,#090a0b22 0%,#090a0b08 28%,#090a0bd9 100%),linear-gradient(90deg,#090a0b66,transparent 80%)}
+.immersive-scene-heading{width:100%;padding:clamp(22px,5vw,42px);padding-bottom:30px}
+.immersive-scene-kicker{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#e4c98f;font:700 .62rem/1.4 system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;text-shadow:0 2px 8px #000}
+.immersive-scene-kicker i{font-style:normal;color:#a78a57}
+.immersive-scene-heading h1{max-width:760px;margin:12px 0 7px;color:#fff4df;font:500 clamp(2.35rem,8vw,4.4rem)/.98 Georgia,"Times New Roman",serif;letter-spacing:-.025em;text-shadow:0 4px 24px #000c}
+.immersive-scene-heading p{max-width:640px;margin:0;color:#e1d7c6;font:400 .9rem/1.55 system-ui,sans-serif;text-shadow:0 2px 10px #000}
+.immersive-scene-signature{position:absolute;top:17px;left:19px;display:flex;align-items:center;gap:7px;color:#f0dfbd;font:700 .55rem system-ui,sans-serif;letter-spacing:.18em;text-shadow:0 2px 8px #0009;opacity:.82}
+.immersive-scene-signature span{color:#e1bd76;font-size:1rem}
+.immersive-story{max-width:850px;margin:0 auto;padding:clamp(20px,4vw,34px) clamp(17px,4vw,34px) 25px}
+.immersive-narration{color:#e8e0d2;font:400 1rem/1.78 Georgia,"Times New Roman",serif;letter-spacing:.005em}
+.immersive-narration p{margin:0 0 14px}
+.action-heading{margin:24px 0 11px;padding-bottom:10px;border-bottom:1px solid #40382d}
+.action-heading .screen-eyebrow{color:#b99a61}
+.action-heading h2{margin:5px 0 0;color:#f0e2c7;font:500 1.35rem Georgia,"Times New Roman",serif}
+.immersive-actions{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+.immersive-actions .game-action{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:55px;padding:13px 16px;border:1px solid #554833;border-radius:11px;background:linear-gradient(110deg,#24211c,#191816);text-align:left;transition:background .2s,border-color .2s,transform .2s}
+.immersive-actions .game-action:after{content:"›";flex:none;color:#b89a62;font:400 1.35rem Georgia,serif;opacity:.8}
+.immersive-actions .game-action strong{font:500 .9rem/1.4 system-ui,sans-serif;color:#f0e7d8}
+.immersive-actions .game-action small{margin:0 0 0 auto;max-width:44%;text-align:right;color:#a9a092;font:.68rem/1.4 system-ui,sans-serif}
+.immersive-actions .game-action:hover:not(:disabled){transform:translateY(-1px);border-color:#b89552;background:linear-gradient(110deg,#342b1e,#201d18)}
+.immersive-actions .game-action.primary{border-color:#9c7d45;background:linear-gradient(110deg,#473820,#292219)}
+.immersive-actions .game-action.danger{border-color:#815248;background:linear-gradient(110deg,#3b2723,#211a18)}
+.free-action-details{margin-top:17px;border-top:1px solid #3b3429;padding-top:13px}
+.free-action-details summary{width:fit-content;color:#b9a57e;font:600 .76rem system-ui,sans-serif;cursor:pointer;list-style:none}
+.free-action-details summary::-webkit-details-marker{display:none}
+.free-action-details summary:before{content:"＋";display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border:1px solid #685638;border-radius:50%;color:#dfc58e}
+.free-action-details[open] summary:before{content:"−"}
+.free-action-details .free-action{margin-top:12px}
+.free-action-details textarea{background:#171613;border-color:#51432f}
+.environment-screen{max-width:900px;margin:12px auto}
+.environment-section{margin-top:23px;padding-top:18px;border-top:1px solid #3c352b}
+.environment-section h2{margin:0 0 12px;color:#e5cc98;font:500 1.15rem Georgia,serif}
+.environment-screen .world-event-banner{margin-top:0}
+.environment-screen .system-message{margin-bottom:0}
+.main-nav-item:nth-child(3){position:relative;min-height:64px;margin-top:-9px;border:1px solid #947747;background:linear-gradient(180deg,#4a3921,#292116);color:#f1d69b;box-shadow:0 5px 18px #0008,inset 0 1px #ffffff18}
+.main-nav-item:nth-child(3) svg{width:25px;height:25px}
+.main-nav-item:nth-child(3) span{font-size:.68rem;letter-spacing:.02em}
+.main-nav-item:nth-child(3)[aria-pressed=true]{border-color:#d0ad68;background:linear-gradient(180deg,#604925,#342718);color:#fff0c8;box-shadow:0 0 0 1px #c29b5844,0 6px 20px #0009}
+.immersive-shell .main-navigation{bottom:calc(8px + env(safe-area-inset-bottom))}
+.immersive-shell .main-nav-item{min-height:56px}
+.immersive-shell .main-nav-item:nth-child(3){min-height:65px}
+@keyframes scene-arrive{from{opacity:.82;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scene-image-settle{from{transform:scale(1.045);filter:brightness(.88)}to{transform:scale(1.015);filter:brightness(1)}}
+@media(max-width:640px){
+ .immersive-shell{padding:calc(7px + env(safe-area-inset-top)) 0 calc(104px + env(safe-area-inset-bottom))}
+ .immersive-scene{min-height:clamp(300px,42vh,390px);border-left:0;border-right:0;border-radius:0 0 17px 17px}
+ .immersive-scene-heading{padding:23px 18px 24px}
+ .immersive-scene-kicker{font-size:.55rem;letter-spacing:.11em}
+ .immersive-scene-heading h1{font-size:clamp(2.25rem,10vw,3.35rem)}
+ .immersive-scene-heading p{font-size:.82rem}
+ .immersive-story{padding:20px 17px 22px}
+ .immersive-narration{font-size:.96rem;line-height:1.75}
+ .action-heading{margin-top:20px}
+ .immersive-actions .game-action{min-height:54px;padding:12px 13px}
+ .immersive-actions .game-action strong{font-size:.82rem}
+ .immersive-actions .game-action small{font-size:.62rem}
+ .immersive-scene-signature{top:14px;left:15px;font-size:.5rem}
+ .main-navigation{width:calc(100% - 18px);padding:6px;gap:2px;border-radius:17px}
+ .main-nav-item{min-height:53px;font-size:.59rem}
+ .main-nav-item svg{width:20px;height:20px}
+ .main-nav-item:nth-child(3){min-height:61px}
+}
+@media(prefers-reduced-motion:reduce){
+ .immersive-game,.immersive-scene-art{animation:none}
+ .immersive-actions .game-action,.main-nav-item{transition:none}
+}
