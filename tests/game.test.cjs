@@ -478,6 +478,7 @@ test("Handel ist an Orins Gespräch, Anwesenheit und offene Sitzung gebunden",()
 });
 test("Orins Handel schließt, wenn er nicht mehr am Markt anwesend ist",()=>{
  let state=createNewGame(createRogue());state=performAction(state,"talk:orin");state=performAction(state,"trade:orin");
+ const breadBefore=state.player.inventory.find((item)=>item.id==="bread")?.quantity??0;
  state={...state,hour:20};const result=performAction(state,"buy:bread");
- assert.equal(result.tradeSessionNpcId,null);assert.ok(!result.player.inventory.some((item)=>item.id==="bread"));
+ assert.equal(result.tradeSessionNpcId,null);assert.equal(result.player.inventory.find((item)=>item.id==="bread")?.quantity??0,breadBefore);
 });

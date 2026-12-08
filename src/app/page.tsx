@@ -311,7 +311,7 @@ export default function Home() {
         <div className="action-grid immersive-actions">{actions.map((action) => <button key={action.id} className={`game-action ${action.variant ?? ""}`} disabled={action.disabled} onClick={() => act(action.command)}><strong>{action.label}</strong>{action.description && <small>{action.description}</small>}</button>)}</div>
         <details className="free-action-details">
           <summary>Eine eigene Handlung beschreiben</summary>
-          <form className="free-action" onSubmit={submitFreeAction}><textarea rows={2} value={freeText} onChange={(e) => setFreeText(e.target.value)} placeholder="Was möchtest du versuchen? …" /><button className="primary-button" type="submit">Handeln</button></form>
+          <form className="free-action" onSubmit={submitFreeAction}><textarea rows={2} value={freeText} onChange={(e) => setFreeText(e.target.value)} placeholder="Was möchtest du versuchen? …" /><button className="primary-button" type="submit">Aktion ausführen</button></form>
         </details>
       </div>
     </section>}
