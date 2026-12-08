@@ -700,7 +700,7 @@ function companionAssist(state: GameState): GameState {
 export function performAction(input: GameState, command: string): GameState {
   const extended = extendedAction(input, command);
   let result = extended ?? performBaseAction(input, command);
-  if (input.combat && result.combat && result.combat.round > input.combat.round) {
+  if (input.combat && result.combat && result.combat.round > input.combat.round && !command.startsWith("companion:ability:")) {
     result = companionAssist(result);
   }
   return result;
