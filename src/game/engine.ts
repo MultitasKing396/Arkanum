@@ -92,7 +92,7 @@ function playerAttack(state: GameState): GameState {
   return enemyTurn(next);
 }
 
-function useConsumable(state: GameState, itemId: string): GameState {
+function consumeItem(state: GameState, itemId: string): GameState {
   const item = state.player.inventory.find((entry) => entry.id === itemId && entry.type === "consumable" && entry.quantity > 0);
   if (!item || !item.heal) return addLog(state, "Diesen Gegenstand kannst du gerade nicht verwenden.", "system");
   if (state.player.hp >= state.player.maxHp) return addLog(state, "Deine Lebenspunkte sind bereits vollständig.", "system");
@@ -100,10 +100,10 @@ function useConsumable(state: GameState, itemId: string): GameState {
   const hp = clamp(state.player.hp + item.heal, 0, state.player.maxHp);
   return addLog({ ...state, player: { ...state.player, hp, inventory } }, `Du verwendest ${item.name} und stellst ${hp - state.player.hp} LP wieder her.`, "system");
 }
-function usePotionInCombat(state: GameState): GameState {
+function drinkPotionInCombat(state: GameState): GameState {
   const item = state.player.inventory.find((entry) => entry.type === "consumable" && entry.heal && entry.quantity > 0 && entry.heal >= 8);
   if (!item) return addLog(state, "Du hast keinen Heiltrank mehr.", "system");
-  let next = useConsumable(state, item.id);
+  let next = consumeItem(state, item.id);
   if (next.combat) next = enemyTurn(next);
   return next;
 }
@@ -178,7 +178,7 @@ export function performAction(input: GameState, command: string): GameState {
       }
       const damage = roll(8) + (die === 20 ? roll(8) : 0);
       const hp = Math.max(0, input.combat.hp - damage);
-      let next = addLog({ ...nextState, combat: { ...input.combat, hp } }, `${die === 20 ? "Kritischer Zauber! " : "Treffer! "}Deine arkanen Geschosse verursachen ${damage} Schaden.`, "combat");
+      const next = addLog({ ...nextState, combat: { ...input.combat, hp } }, `${die === 20 ? "Kritischer Zauber! " : "Treffer! "}Deine arkanen Geschosse verursachen ${damage} Schaden.`, "combat");
       if (hp <= 0) return victory(next);
       return enemyTurn({ ...next, combat: { ...next.combat!, round: input.combat.round + 1 } });
     }
@@ -189,7 +189,7 @@ export function performAction(input: GameState, command: string): GameState {
       const nextState = { ...input, player: { ...input.player, mana: input.player.mana - 4, hp: input.player.hp + restored } };
       return enemyTurn(addLog(nextState, `Heilendes Licht umgibt dich. Du stellst ${restored} LP wieder her.`, "combat"));
     }
-    if (command === "potion") return usePotionInCombat(input);
+    if (command === "potion") return drinkPotionInCombat(input);
     if (command === "defend") {
       const next = addLog(input, "Du gehst in Deckung und hältst den Gegner im Blick.", "combat");
       return enemyTurn({ ...next, combat: { ...input.combat, round: input.combat.round + 1 } }, true);
@@ -230,7 +230,7 @@ export function performAction(input: GameState, command: string): GameState {
       : [...input.player.inventory, { ...item, quantity }];
     return withLogAndTime({ ...input, player: { ...input.player, coins: input.player.coins - price, inventory } }, `Du kaufst ${kind === "bread" ? "zwei Stück Reisebrot" : "einen Heiltrank"} für ${price} Münzen.`, "system", 2);
   }
-  if (command.startsWith("use-item:")) return useConsumable(input, command.slice(9));
+  if (command.startsWith("use-item:")) return consumeItem(input, command.slice(9));
   if (command === "quest-board") {
     if (input.questStatus === "not-started") {
       return withLogAndTime({ ...input, questStatus: "active", flags: [...new Set([...input.flags, "quest-delivery-active"])] }, "Quest angenommen: Die verschwundene Lieferung. Finde heraus, was mit dem Händlerkarren auf dem Ostweg geschehen ist, und bringe die versiegelte Kiste zu Mara zurück.", "quest", 4);
