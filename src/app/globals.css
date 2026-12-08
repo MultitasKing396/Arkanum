@@ -363,3 +363,24 @@ h1,h2,h3,.scene-banner h1,.maker-heading h1{font-family:Georgia,"Times New Roman
 .difficulty-option small{display:block;margin-top:8px;color:#a99f8f;font:.7rem/1.5 system-ui,sans-serif}
 @media(max-width:760px){.manual-save-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.manual-save-grid,.difficulty-options{grid-template-columns:minmax(0,1fr)}.manual-save-actions .small-button{min-height:39px}}
+
+
+/* Three talent paths */
+.talent-section-heading{margin:22px 0 12px}.talent-section-heading h2{margin:0 0 5px;color:#e5cc98;font:500 1.5rem Georgia,serif}.talent-section-heading p{max-width:720px}
+.talent-path-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:12px 0 18px}
+.talent-path-card{min-width:0;padding:14px;border:1px solid #55462f;border-radius:13px;background:linear-gradient(155deg,#29241d,#191715)}
+.talent-path-heading{display:flex;align-items:center;gap:11px;padding-bottom:12px;border-bottom:1px solid #493d2d}
+.talent-path-emblem{display:grid;place-items:center;flex:none;width:43px;height:43px;border:1px solid #967747;border-radius:11px;background:linear-gradient(145deg,#48361f,#211b15);color:#e9cf95;font:500 1rem Georgia,serif}
+.talent-path-emblem.medicine{border-color:#68866a;color:#a8c8a4;background:linear-gradient(145deg,#2c4030,#1b211a)}
+.talent-path-emblem.arcana{border-color:#71618e;color:#c3b0df;background:linear-gradient(145deg,#362d4a,#1e1a25)}
+.talent-path-heading h3{margin:0;color:#ead5a9;font:500 1.05rem Georgia,serif}.talent-path-heading p{margin:4px 0 0;color:#9e9484;font:.68rem/1.45 system-ui,sans-serif}
+.path-rank-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;color:#ab9e87;font:700 .55rem system-ui,sans-serif;letter-spacing:.11em}
+.path-rank-row strong{color:#e8d09a;font:600 .75rem system-ui,sans-serif}
+.talent-path-card .skill-meter{margin:7px 0 13px}
+.talent-path-skills{display:grid;gap:9px}
+.talent-unlock{padding:10px;border:1px solid #453b2e;border-radius:9px;background:#1d1b18}
+.talent-unlock-top{display:flex;justify-content:space-between;align-items:flex-start;gap:7px}.talent-unlock-top strong{color:#e5d4b8;font:600 .76rem system-ui,sans-serif}
+.talent-unlock p{margin:7px 0;color:#ada393;font:.7rem/1.5 system-ui,sans-serif}
+.talent-unlock small{display:block;color:#9a8f7e;font:.62rem system-ui,sans-serif}.talent-unlock .small-button{width:100%;margin-top:9px}
+.talent-ready{background:#39402a;color:#d4dfb8}
+@media(max-width:900px){.talent-path-grid{grid-template-columns:minmax(0,1fr)}.talent-path-card{padding:13px}.talent-path-skills{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
