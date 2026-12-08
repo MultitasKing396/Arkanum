@@ -1,5 +1,7 @@
-# KI-Spielleiter
+# KI-Spielleiter – Stand 0.8
 
-Die Adapter-Schnittstelle ist in `types.ts` vorbereitet, aber noch nicht mit einem externen Modell verbunden.
+`types.ts` definiert den Adaptervertrag. `director.ts` enthält einen lokalen, regelbasierten Intent-Interpreter, der freie Formulierungen ausschließlich auf Aktionen abbildet, die die Engine für den aktuellen Zustand bereits anbietet. Der Offline-Erzähler ist ein deterministischer Fallback, kein generatives Sprachmodell.
 
-**Sicherheitsregel:** Ein KI-Modell darf Erzählung und Vorschläge liefern. Es darf niemals den kanonischen Spielstand direkt verändern. Aktionen müssen strukturiert validiert und von der Regel-Engine ausgeführt werden. Arkanum 0.1 funktioniert vollständig ohne API-Schlüssel.
+Ein externes Modell ist noch nicht verbunden. Die Website wird statisch auf GitHub Pages exportiert. Modellschlüssel dürfen niemals im Browser oder in Build-Artefakten liegen. Für echte Generierung ist ein vertrauenswürdiger Backend-Proxy erforderlich.
+
+**Sicherheitsregel:** Ein Modell darf Erzählung und strukturierte Vorschläge liefern, niemals den kanonischen Spielstand direkt verändern. Jede Aktion wird gegen Schema und Allowlist geprüft und anschließend von der Engine ausgeführt.
