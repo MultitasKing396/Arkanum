@@ -56,3 +56,9 @@ Stand: 2026-12-08
 - Talentübersicht visuell in die drei gewählten Pfade Klinge, Heilkunst und Arkanes gegliedert; die vorhandenen drei Talente bleiben die einzigen freischaltbaren Talente.
 - Soundrichtung und Szenenwechsel sind dokumentiert, aber keine Musik-/Audioassets oder Wiedergabe-Steuerung sind im Prototyp enthalten.
 - iPhone-Detailansicht im Inventar folgt jetzt der aktiven Filterkategorie.
+
+
+## Arkanum 1.0 — Cinematic world scenes
+- Stadtorte erhalten eigene Szenenillustrationen statt eines einzigen wiederverwendeten Stadtmotivs.
+- Marktplatz, Gildenhaus, Schenke, Stadttor, Akademie, Schmiede, Rathaus, Tempel und Banditenlager besitzen jeweils eine eigene Licht- und Architekturkomposition.
+- Porträts und Szenen verwenden dieselbe gedämpfte, warme Fantasy-Farbwelt mit goldenen Lichtakzenten.

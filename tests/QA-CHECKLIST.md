@@ -47,3 +47,11 @@
 - [ ] Kampfansicht, Kampfaktionen und Lebenspunkte bleiben im Kampf sichtbar.
 - [ ] Navigation bleibt auf iPhone-Breite bedienbar und berücksichtigt Safe Areas.
 - [ ] Bestehende Spielstände, Charakteraktionen und Autosave funktionieren unverändert.
+
+
+## Szenen- und Porträt-Upgrade 1.0
+- [ ] Jeder Aurelioner Hauptort zeigt sein eigenes Szenenmotiv.
+- [ ] Wald, Banditenlager und Ruinen behalten passende, getrennte Motive.
+- [ ] Alle neun NPC-Porträts laden in Umgebung, Dialog und Begleiteransicht.
+- [ ] Keine Porträt- oder Szenenressource liefert einen 404-Fehler.
+- [ ] iPhone: Szenen bleiben im 16:9-Bildausschnitt gut lesbar und Motive werden nicht unvorteilhaft abgeschnitten.

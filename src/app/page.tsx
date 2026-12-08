@@ -36,6 +36,21 @@ function NavigationIcon({ name }: { name: MainSection }) {
   if (name === "Inventar") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M4 8.5h16l-1.2 12H5.2L4 8.5Z"/><path d="M8.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M9 13h6"/></svg>;
   return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="9" cy="8" r="3"/><path d="M3 20c.2-3.3 2.2-5 6-5s5.8 1.7 6 5M17 5.5a3 3 0 0 1 0 5.8M17 15c2.4.3 3.7 1.9 4 5"/></svg>;
 }
+const SCENE_ARTWORK: Record<LocationId, string> = {
+  "aurelion-grossmarkt": "./art/scene-market.svg",
+  "aurelion-gildenviertel": "./art/scene-guild.svg",
+  "aurelion-schenke": "./art/scene-inn.svg",
+  "aurelion-stadttor": "./art/scene-gate.svg",
+  "aurelion-akademie": "./art/scene-academy.svg",
+  "aurelion-werkstatt": "./art/scene-forge.svg",
+  "aurelion-rathaus": "./art/scene-rathaus.svg",
+  "aurelion-tempel": "./art/scene-temple.svg",
+  banditenlager: "./art/scene-bandit.svg",
+  waldpfad: "./art/emerald-wilds.svg",
+  ruinenpforte: "./art/sunken-ruins.svg",
+  ruinenhalle: "./art/sunken-ruins.svg",
+  kryptakammer: "./art/sunken-ruins.svg",
+};
 const RACES: Race[] = ["Mensch", "Elf", "Zwerg", "Ork"];
 const CLASSES: ClassOrigin[] = ["Krieger", "Schurke", "Magier", "Waldläufer", "Kleriker", "Barde"];
 const TALENT_PATHS = [
@@ -223,13 +238,13 @@ export default function Home() {
   if (showStartMenu) return <main className="app-shell">
     <section className="maker start-menu">
       <div className="start-hero-art"><img src="./art/aurelion-dusk.svg" alt="Aurelion im Abendlicht"/></div>
-      <div className="maker-heading"><div className="brand"><span className="brand-mark">✦</span> ARKANUM</div><h1>Dein Abenteuer</h1><p>Königreich Artemis · Aurelion · Version 0.9</p></div>
+      <div className="maker-heading"><div className="brand"><span className="brand-mark">✦</span> ARKANUM</div><h1>Dein Abenteuer</h1><p>Königreich Artemis · Aurelion · Version 1.0</p></div>
       {game && <button className="choice start-choice developer-choice" onClick={() => setShowStartMenu(false)}><strong>Abenteuer fortsetzen</strong><small>{game.player.name} · Stufe {game.player.level} · {LOCATIONS[game.locationId].name}</small></button>}
       <button className="choice start-choice" onClick={() => { setGame(loadGame()); setGameMode("normal"); setShowStartMenu(false); }}><strong>Normalen Spielstand laden</strong><small>Setzt dein reguläres Abenteuer fort und lässt den Entwicklerspielstand unangetastet.</small></button>
       <button className="choice start-choice" onClick={() => { setGame(null); setGameMode("normal"); setShowStartMenu(false); }}><strong>Neues Abenteuer beginnen</strong><small>Erstelle eine neue Figur im Königreich Artemis.</small></button>
       <button className="choice start-choice developer-choice" onClick={openDeveloperMode}><strong>Entwicklermodus öffnen</strong><small>Separater Testspielstand mit starken Werten, Ausrüstung und Münzen.</small></button>
     </section>
-    <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS · VERSION 0.9</footer>
+    <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS · VERSION 1.0</footer>
   </main>;
 
   if (!game) return <main className="app-shell">
@@ -263,7 +278,7 @@ export default function Home() {
   const discoveredLocations = new Set(game.discoveredLocations ?? ["aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor", "waldpfad", "banditenlager"]);
   const activeSection = sectionForTab(tab);
   const sectionTabs = activeSection ? SECTION_TABS[activeSection] : [];
-  const sceneArtwork = game.locationId.startsWith("aurelion") ? "./art/aurelion-dusk.svg" : game.locationId.includes("ruinen") || game.locationId === "kryptakammer" ? "./art/sunken-ruins.svg" : "./art/emerald-wilds.svg";
+  const sceneArtwork = SCENE_ARTWORK[game.locationId] ?? "./art/emerald-wilds.svg";
   const filteredItems = player.inventory.filter((item) => inventoryFilter === "Alle" || (inventoryFilter === "Waffen" && item.type === "weapon") || (inventoryFilter === "Rüstungen" && item.type === "armor") || (inventoryFilter === "Verbrauch" && item.type === "consumable") || (inventoryFilter === "Quest" && item.type === "quest"));
   const selectedItem = filteredItems.find((item) => item.id === selectedItemId) ?? filteredItems[0] ?? null;
   const selectedNpc = NPCS.find((npc) => npc.id === selectedNpcId) ?? null;
