@@ -11,6 +11,13 @@ export function getWorldEvent(state:Pick<GameState,"day"|"hour">):{title:string;
  if(state.day%3===0&&state.hour>=9&&state.hour<16)return{title:"Ratssitzung",description:"Im Rathaus werden heute Entscheidungen getroffen. Die Stadtwache ist besonders aufmerksam."};
  return{title:"Ein gewöhnlicher Tag",description:"Aurelion folgt seinem geschäftigen Rhythmus. Bewohner gehen ihren täglichen Aufgaben nach."};
 }
+export function getWorldSimulationSnapshot(state:Pick<GameState,"day"|"hour"|"minute">) {
+ const npcIds = Object.keys(ROUTINES);
+ return { day: state.day, hour: state.hour, event: getWorldEvent(state),
+  npcs: npcIds.map((id) => ({ id, location: getNpcLocation(id, state.hour) })),
+  marketDay: state.day % 7 === 6 && state.hour >= 8 && state.hour < 18,
+  night: state.hour < 6 || state.hour >= 22 };
+}
 export function getMarketPrice(state:Pick<GameState,"day"|"hour"|"factionReputation">,itemId:string,basePrice:number):number{
  const reputation=state.factionReputation?.merchants??0;let factor=1-Math.max(-10,Math.min(20,reputation))*.005;
  if(state.day%7===6&&state.hour>=8&&state.hour<18)factor*=.9;if(itemId==="healing-potion"&&state.hour>=18)factor*=1.08;return Math.max(1,Math.round(basePrice*factor));
