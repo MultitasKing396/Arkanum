@@ -31,3 +31,19 @@
 - [ ] NPC-Tageszeiten, Markttag, Ratssitzung und Nachtzustand prüfen.
 - [ ] iPhone: Ausrüstungs- und Fähigkeitsaktionen bleiben bedienbar.
 - [ ] Regression: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`.
+
+
+## Immersives Redesign 0.9
+- [ ] Die untere Navigation zeigt Welt, Inventar, Spielen, Gruppe und Charakter in dieser Reihenfolge.
+- [ ] Spielen ist mittig und optisch hervorgehoben.
+- [ ] Beim aktiven Spielen sind Kopfzeile und Unterbereichsnavigation ausgeblendet.
+- [ ] Die aktuelle Szene zeigt ein großes Orts-Artwork, Ort, Stimmung, Tag und Uhrzeit.
+- [ ] Der Erzähltext stellt die Umgebung in den Vordergrund und wiederholt nicht ständig den Charakternamen.
+- [ ] Nur kontextbezogene Handlungen werden im Spielbildschirm angezeigt.
+- [ ] Freie Texteingabe ist eingeklappt und weiterhin erreichbar.
+- [ ] NPC-Liste, Auftragsübersicht und Weltgeschehen sind unter Welt → Umgebung erreichbar.
+- [ ] Quests, Chronik, Karte und Erkundung sind über den Weltbereich erreichbar.
+- [ ] Einstellungen sind außerhalb des aktiven Spielbildschirms über das Zahnrad erreichbar.
+- [ ] Kampfansicht, Kampfaktionen und Lebenspunkte bleiben im Kampf sichtbar.
+- [ ] Navigation bleibt auf iPhone-Breite bedienbar und berücksichtigt Safe Areas.
+- [ ] Bestehende Spielstände, Charakteraktionen und Autosave funktionieren unverändert.
