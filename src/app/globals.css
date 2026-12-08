@@ -93,3 +93,15 @@ body{min-width:320px;overflow-x:hidden}
  .attribute-row{grid-template-columns:minmax(0,1fr) 30px 24px 30px;gap:6px}
  .maker-heading h1{font-size:1.9rem}
 }
+
+
+/* Start menu and developer save */
+.start-menu{max-width:760px;margin-top:clamp(28px,8vh,90px)}
+.start-choice{margin:12px 0;padding:17px 18px}
+.start-choice strong{font-size:1rem}
+.start-choice small{font-size:.8rem;line-height:1.55}
+.developer-choice{border-color:#9b8050;background:linear-gradient(145deg,#302b20,#1a2119)}
+.dev-tag{display:inline-flex;align-items:center;margin-left:8px;padding:3px 7px;border:1px solid #a68a52;border-radius:5px;color:#e5c986;font:700 .62rem system-ui;letter-spacing:.1em}
+.game-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:9px 2px 2px;color:var(--muted);font:.72rem system-ui}
+.game-toolbar>span{margin-right:auto}
+@media(max-width:640px){.start-menu{margin-top:16px}.game-toolbar{justify-content:flex-start}.game-toolbar>span{flex:1 0 100%}}

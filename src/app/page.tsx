@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ATTRIBUTE_LABELS, BASE_ATTRIBUTES, CLASS_DESCRIPTIONS, POINT_BUDGET, RACE_DESCRIPTIONS, adjustAttribute, createCharacter, pointBuyCost } from "@/game/character";
 import { LOCATIONS, NPCS } from "@/game/content";
 import { availableActions, createNewGame, getReachableLocations, performAction } from "@/game/engine";
-import { deleteSave, loadGame, parseGameSave, saveGame } from "@/game/storage";
+import { deleteDeveloperSave, deleteSave, loadDeveloperGame, loadGame, parseGameSave, saveDeveloperGame, saveGame } from "@/game/storage";
 import type { Attributes, ClassOrigin, GameState, LocationId, Race } from "@/game/types";
 
 type Tab = "Abenteuer" | "Charakter" | "Inventar" | "Quests" | "Begleiter" | "Weltkarte" | "Chronik" | "Einstellungen";
@@ -13,8 +13,42 @@ const RACES: Race[] = ["Mensch", "Elf", "Zwerg", "Ork"];
 const CLASSES: ClassOrigin[] = ["Krieger", "Schurke", "Magier", "Waldläufer", "Kleriker", "Barde"];
 const fmtTime = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 
+function createDeveloperGame(): GameState {
+  const base: Attributes = { strength: 13, dexterity: 13, constitution: 12, intelligence: 13, wisdom: 12, charisma: 12 };
+  const character = createCharacter("Arkanum-Entwickler", "Zwerg", "Krieger", base);
+  character.level = 10;
+  character.xp = 450;
+  character.attributes = { strength: 20, dexterity: 18, constitution: 20, intelligence: 18, wisdom: 18, charisma: 18 };
+  character.maxHp = 150;
+  character.hp = 150;
+  character.maxMana = 100;
+  character.mana = 100;
+  character.coins = 10000;
+  character.inventory = [
+    { id: "dev-steel-sword", name: "Meisterklinge", description: "Hochwertige Testwaffe. Angriff +5.", type: "weapon", quantity: 1, weight: 2.2, value: 250, attackBonus: 5, equipped: true },
+    { id: "dev-arcane-staff", name: "Runenstab", description: "Ein mächtiger Stab für Ausrüstungstests. Angriff +4.", type: "weapon", quantity: 1, weight: 1.8, value: 220, attackBonus: 4 },
+    { id: "dev-dragon-armor", name: "Drachenplattenrüstung", description: "Schwere Test-Rüstung. Verteidigung +5.", type: "armor", quantity: 1, weight: 12, value: 400, defenseBonus: 5, equipped: true },
+    { id: "dev-leather-armor", name: "Gehärteter Lederharnisch", description: "Alternative Rüstung. Verteidigung +2.", type: "armor", quantity: 1, weight: 4, value: 120, defenseBonus: 2 },
+    { id: "dev-potions", name: "Heiltrank", description: "Stellt 8 Lebenspunkte wieder her.", type: "consumable", quantity: 20, weight: 0.5, value: 8, heal: 8 },
+    { id: "dev-bread", name: "Reiseproviant", description: "Stellt bei Verwendung 2 LP wieder her.", type: "consumable", quantity: 20, weight: 0.3, value: 2, heal: 2 },
+    { id: "dev-gem", name: "Unbekannter Runenkristall", description: "Ein Testgegenstand für Inventar- und Beschreibungsansichten.", type: "misc", quantity: 3, weight: 0.2, value: 75 },
+  ];
+  const game = createNewGame(character);
+  return {
+    ...game,
+    day: 7,
+    hour: 10,
+    flags: ["quest-delivery-active", "heard-road-rumor"],
+    questStatus: "active",
+    logs: [
+      ...game.logs,
+      { id: "dev-welcome", day: 7, hour: 10, minute: 0, text: "Entwicklerspielstand geladen. Dieser Charakter besitzt starke Werte, umfangreiche Ausrüstung und ausreichend Münzen zum Testen.", kind: "system" },
+    ],
+  };
+}
+
 export default function Home() {
-  const [game, setGame] = useState<GameState | null>(null);
+  const [game, setGame] = useState<GameState | null>(null);\n  const [gameMode, setGameMode] = useState<"normal" | "developer">("normal");\n  const [showStartMenu, setShowStartMenu] = useState(true);
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<Tab>("Abenteuer");
   const [freeText, setFreeText] = useState("");
@@ -41,6 +75,12 @@ export default function Home() {
   const nearbyNpcs = useMemo(() => game ? NPCS.filter((npc) => npc.locationId === game.locationId) : [], [game]);
   const reachableLocations = useMemo(() => new Set(game ? [game.locationId, ...getReachableLocations(game)] : []), [game]);
 
+  function openDeveloperMode() {
+    setGame(loadDeveloperGame() ?? createDeveloperGame());
+    setGameMode("developer");
+    setTab("Abenteuer");
+    setShowStartMenu(false);
+  }
   function startAdventure(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!characterName.trim() || cost > POINT_BUDGET) return;
@@ -121,7 +161,7 @@ export default function Home() {
         <div className="top-stat">MÜNZEN<strong>{player.coins} M</strong></div>
       </div>
     </header>
-    <nav className="nav-tabs" aria-label="Spielbereiche">{TABS.map((entry) => <button key={entry} className="nav-tab" aria-pressed={tab === entry} onClick={() => setTab(entry)}>{entry}</button>)}</nav>
+    <div className="game-toolbar"><span>{gameMode === "developer" ? "Entwickler-Spielstand" : "Normales Abenteuer"}</span><button className="small-button" onClick={() => setShowStartMenu(true)}>Startmenü</button>{gameMode === "normal" ? <button className="small-button" onClick={openDeveloperMode}>Entwicklermodus öffnen</button> : <button className="small-button" onClick={() => { setGame(loadGame()); setGameMode("normal"); }}>Normales Spiel laden</button>}</div>\n    <nav className="nav-tabs" aria-label="Spielbereiche">{TABS.map((entry) => <button key={entry} className="nav-tab" aria-pressed={tab === entry} onClick={() => setTab(entry)}>{entry}</button>)}</nav>
 
     {tab === "Abenteuer" && <div className="layout-grid">
       <section className="scene-card">

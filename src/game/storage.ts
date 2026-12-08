@@ -66,3 +66,22 @@ export function saveGame(state: GameState): void {
 export function deleteSave(): void {
   try { window.localStorage.removeItem(SAVE_KEY); } catch { /* Ignore unavailable storage. */ }
 }
+
+
+const DEVELOPER_SAVE_KEY = "arkanum-developer-save-v1";
+
+export function loadDeveloperGame(): GameState | null {
+  try {
+    const raw = window.localStorage.getItem(DEVELOPER_SAVE_KEY);
+    if (!raw) return null;
+    return parseGameSave(raw);
+  } catch {
+    return null;
+  }
+}
+export function saveDeveloperGame(state: GameState): void {
+  try { window.localStorage.setItem(DEVELOPER_SAVE_KEY, JSON.stringify(state)); } catch { /* Storage may be disabled or full. */ }
+}
+export function deleteDeveloperSave(): void {
+  try { window.localStorage.removeItem(DEVELOPER_SAVE_KEY); } catch { /* Ignore unavailable storage. */ }
+}
