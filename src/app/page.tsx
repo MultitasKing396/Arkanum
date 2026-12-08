@@ -210,13 +210,13 @@ export default function Home() {
   if (showStartMenu) return <main className="app-shell">
     <section className="maker start-menu">
       <div className="start-hero-art"><img src="./art/aurelion-dusk.svg" alt="Aurelion im Abendlicht"/></div>
-      <div className="maker-heading"><div className="brand"><span className="brand-mark">✦</span> ARKANUM</div><h1>Dein Abenteuer</h1><p>Königreich Artemis · Aurelion · Version 0.7</p></div>
+      <div className="maker-heading"><div className="brand"><span className="brand-mark">✦</span> ARKANUM</div><h1>Dein Abenteuer</h1><p>Königreich Artemis · Aurelion · Version 0.9</p></div>
       {game && <button className="choice start-choice developer-choice" onClick={() => setShowStartMenu(false)}><strong>Abenteuer fortsetzen</strong><small>{game.player.name} · Stufe {game.player.level} · {LOCATIONS[game.locationId].name}</small></button>}
       <button className="choice start-choice" onClick={() => { setGame(loadGame()); setGameMode("normal"); setShowStartMenu(false); }}><strong>Normalen Spielstand laden</strong><small>Setzt dein reguläres Abenteuer fort und lässt den Entwicklerspielstand unangetastet.</small></button>
       <button className="choice start-choice" onClick={() => { setGame(null); setGameMode("normal"); setShowStartMenu(false); }}><strong>Neues Abenteuer beginnen</strong><small>Erstelle eine neue Figur im Königreich Artemis.</small></button>
       <button className="choice start-choice developer-choice" onClick={openDeveloperMode}><strong>Entwicklermodus öffnen</strong><small>Separater Testspielstand mit starken Werten, Ausrüstung und Münzen.</small></button>
     </section>
-    <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS · VERSION 0.7</footer>
+    <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS · VERSION 0.9</footer>
   </main>;
 
   if (!game) return <main className="app-shell">
