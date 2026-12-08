@@ -232,12 +232,14 @@ export function performAction(input: GameState, command: string): GameState {
   }
   if (command.startsWith("use-item:")) return consumeItem(input, command.slice(9));
   if (command === "quest-board") {
+    if (input.locationId !== "aurelion-gildenviertel") return addLog(input, "Das Auftragsbrett befindet sich im Gildenhaus.", "system");
     if (input.questStatus === "not-started") {
       return withLogAndTime({ ...input, questStatus: "active", flags: [...new Set([...input.flags, "quest-delivery-active"])] }, "Quest angenommen: Die verschwundene Lieferung. Finde heraus, was mit dem Händlerkarren auf dem Ostweg geschehen ist, und bringe die versiegelte Kiste zu Mara zurück.", "quest", 4);
     }
     return addLog(input, input.questStatus === "complete" ? "Am Brett hängen neue Aufträge." : "Du hast den Auftrag zur verschwundenen Lieferung bereits angenommen.", "quest");
   }
   if (command === "tracks") {
+    if (input.locationId !== "waldpfad") return addLog(input, "Hier findest du keine verwertbaren Spuren des Händlerkarrens.", "system");
     const die = roll() + attributeModifier(input.player.attributes.wisdom);
     const success = die >= 12;
     let next = withLogAndTime(input, success ? `Du erkennst Schleifspuren und mehrere Stiefelabdrücke (Wahrnehmungsprobe ${die} gegen SG 12). Sie führen zum alten Steinbruch.` : `Du findest einige undeutliche Abdrücke, aber der Regen hat die meisten Spuren verwischt (Probe ${die} gegen SG 12).`, "check", 12);
@@ -258,10 +260,12 @@ export function performAction(input: GameState, command: string): GameState {
     return addLog({ ...next, combat: enemy }, "Der Bandit greift an!", "combat");
   }
   if (command === "start-combat") {
+    if (input.locationId !== "banditenlager") return addLog(input, "Hier ist gerade kein Gegner, den du herausfordern könntest.", "system");
     const enemy: CombatState = { enemyId: "road-bandit", enemyName: "Wegelagerer", description: "Ein nervöser Bandit mit rostigem Säbel versperrt dir den Weg.", hp: 18, maxHp: 18, armorClass: 12, attackBonus: 3, damageMin: 2, damageMax: 6, round: 1 };
     return withLogAndTime({ ...input, combat: enemy }, "Ein Wegelagerer tritt aus dem Schatten. „Hier endet dein Spaziergang!“ Er hebt seinen Säbel.", "combat", 1);
   }
   if (command === "market") {
+    if (input.locationId !== "aurelion-grossmarkt") return addLog(input, "Hier gibt es keine Marktstände zu erkunden.", "system");
     const die = roll() + attributeModifier(input.player.attributes.wisdom);
     const success = die >= 12;
     let next = withLogAndTime(input, success ? `Zwischen Gewürzen und Werkzeugen hörst du zwei Händler über eine verschwundene Kiste sprechen (Probe ${die} gegen SG 12).` : `Der Markt ist laut und unübersichtlich. Du entdeckst heute nichts Besonderes (Probe ${die} gegen SG 12).`, "check", 10);
@@ -269,6 +273,7 @@ export function performAction(input: GameState, command: string): GameState {
     return next;
   }
   if (command === "rumor") {
+    if (input.locationId !== "aurelion-schenke") return addLog(input, "Im Moment gibt es hier keine Reisenden, denen du Gerüchte entlocken könntest.", "system");
     return withLogAndTime({ ...input, flags: [...new Set([...input.flags, "heard-road-rumor"])] }, "Du hörst von einem verlassenen Steinbruch östlich der Stadt. Seit dort Rauch aufsteigt, meiden Fuhrleute den Weg.", "story", 15);
   }
   return resolveFreeText(input, command);
