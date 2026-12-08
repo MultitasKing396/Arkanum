@@ -146,7 +146,7 @@ export function availableActions(state: GameState): GameAction[] {
     return actions;
   }
   let actions = [...ACTIONS[state.locationId]];
-  if (state.locationId === "banditenlager" && state.flags.includes("bandit-defeated")) {
+  if (state.locationId === "banditenlager" && state.flags.includes("goods-found")) {
     actions = [
       { id: "return", label: "Mit der Lieferung nach Aurelion zurückkehren", description: "Bringe die versiegelte Kiste zu Mara.", command: "travel:aurelion-gildenviertel", variant: "primary" },
       { id: "camp-leave", label: "Zurück zum Waldpfad", command: "travel:waldpfad" },
@@ -232,6 +232,19 @@ export function performAction(input: GameState, command: string): GameState {
     let next = withLogAndTime(input, success ? `Du erkennst Schleifspuren und mehrere Stiefelabdrücke (Wahrnehmungsprobe ${die} gegen SG 12). Sie führen zum alten Steinbruch.` : `Du findest einige undeutliche Abdrücke, aber der Regen hat die meisten Spuren verwischt (Probe ${die} gegen SG 12).`, "check", 12);
     if (success) next = { ...next, flags: [...new Set([...next.flags, "found-tracks"])] };
     return next;
+  }
+  if (command === "stealth" && input.locationId === "banditenlager") {
+    if (input.questStatus !== "active") return addLog(input, "Ohne einen Auftrag der Gilde hast du keinen Grund, dich an die Vorräte heranzuschleichen.", "system");
+    const die = roll() + attributeModifier(input.player.attributes.dexterity);
+    if (die >= 15) {
+      const crate: InventoryItem = { id: "missing-goods", name: "Versiegelte Lieferkiste", description: "Die Kiste trägt das Zeichen der Aurelioner Händlergilde.", type: "quest", quantity: 1, weight: 4 };
+      const inventory = input.player.inventory.some((item) => item.id === crate.id) ? input.player.inventory : [...input.player.inventory, crate];
+      const next: GameState = { ...input, player: { ...input.player, inventory }, flags: [...new Set([...input.flags, "goods-found", "stealth-success"])] };
+      return grantExperience(addLog(next, `Du wartest einen günstigen Moment ab und schlüpfst hinter die Plane. Die Kiste ist unbewacht. Deine Geschickprobe gelingt (${die} gegen SG 15).`, "check"), 30);
+    }
+    const next = addLog(input, `Ein loser Stein rutscht unter deinem Stiefel weg. Der Wachposten wird aufmerksam (Geschickprobe ${die} gegen SG 15).`, "check");
+    const enemy: CombatState = { enemyId: "road-bandit", enemyName: "Wegelagerer", description: "Der Wachposten hat dich entdeckt und stürmt mit gezogenem Säbel auf dich zu.", hp: 18, maxHp: 18, armorClass: 12, attackBonus: 3, damageMin: 2, damageMax: 6, round: 1 };
+    return addLog({ ...next, combat: enemy }, "Der Bandit greift an!", "combat");
   }
   if (command === "start-combat") {
     const enemy: CombatState = { enemyId: "road-bandit", enemyName: "Wegelagerer", description: "Ein nervöser Bandit mit rostigem Säbel versperrt dir den Weg.", hp: 18, maxHp: 18, armorClass: 12, attackBonus: 3, damageMin: 2, damageMax: 6, round: 1 };
