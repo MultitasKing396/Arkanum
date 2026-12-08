@@ -294,8 +294,9 @@ export function availableActions(state: GameState): GameAction[] {
 function performBaseAction(input: GameState, command: string): GameState {
   if (input.combat) {
     if (command.startsWith("companion:ability:")) {
-      const [, , companionId, ability] = command.split(":"); const companion = (input.companions ?? []).find((entry) => entry.id === companionId && entry.active && entry.hp > 0);
-      if (!companion || !["precision-shot", "shield-bash"].includes(ability) || !(companion.abilities ?? []).includes(ability)) return addLog(input, "Diese Begleiterfähigkeit ist nicht verfügbar.", "system");
+      const [, , companionId, requestedAbility] = command.split(":"); const companion = (input.companions ?? []).find((entry) => entry.id === companionId && entry.active && entry.hp > 0);
+      const ability = requestedAbility === "strike" ? (companion?.abilities ?? []).find((entry) => ["precision-shot", "shield-bash"].includes(entry)) : requestedAbility;
+      if (!companion || !ability || !["precision-shot", "shield-bash"].includes(ability) || !(companion.abilities ?? []).includes(ability)) return addLog(input, "Diese Begleiterfähigkeit ist nicht verfügbar.", "system");
       const weaponBonus = (companion.equippedItems ?? []).filter((item) => item.type === "weapon").reduce((sum, item) => sum + (item.attackBonus ?? 0), 0);
       const die = roll(); const modifier = companion.attackBonus + weaponBonus + (ability === "precision-shot" ? 2 : 0);
       if (die === 1 || (die !== 20 && die + modifier < input.combat.armorClass)) return enemyTurn(addLog({ ...input, combat: { ...input.combat, round: input.combat.round + 1 } }, `${companion.name}s Spezialangriff verfehlt.`, "combat"));
