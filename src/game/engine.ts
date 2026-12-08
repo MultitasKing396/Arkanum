@@ -3,7 +3,7 @@ import { ACTIONS, LOCATIONS, NPCS } from "./content";
 import { attributeModifier } from "./character";
 import { COMPANION_PROFILE, FACTIONS, RECIPES, SKILLS, TALENTS } from "./systems";
 import { getNpcLocation, getMarketPrice } from "./world-systems";
-import { interpretPlayerIntent } from "../ai/director";
+import { interpretPlayerIntent } from "./intent";
 
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const roll = (sides = 20) => Math.floor(Math.random() * sides) + 1;
