@@ -2,6 +2,7 @@ import type { GameAction, GameLogEntry, GameState, LocationId, CombatState, Inve
 import { ACTIONS, LOCATIONS, NPCS } from "./content";
 import { attributeModifier } from "./character";
 import { COMPANION_PROFILE, FACTIONS, RECIPES, SKILLS, TALENTS } from "./systems";
+import { getNpcLocation } from "./world-systems";
 
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const roll = (sides = 20) => Math.floor(Math.random() * sides) + 1;
@@ -11,7 +12,7 @@ export function createNewGame(player: GameState["player"]): GameState {
   return {
     version: 1, player, locationId: "aurelion-grossmarkt", day: 1, hour: 8, minute: 0,
     flags: [], questStatus: "not-started", combat: null, difficulty: "normal",
-    companions: [], activeCompanionId: null, skills: Object.fromEntries(SKILLS.map((skill) => [skill.id, 0])), talents: [],
+    companions: [], activeCompanionId: null, skills: Object.fromEntries(SKILLS.map((skill) => [skill.id, 0])), talents: [], npcRelations: {}, npcMemories: {},
     factionReputation: Object.fromEntries(FACTIONS.map((faction) => [faction.id, 0])), joinedFactions: [],
     professions: { smithing: 0, alchemy: 0, leatherwork: 0 }, discoveredLocations: ["aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor", "aurelion-akademie", "aurelion-werkstatt", "aurelion-rathaus", "aurelion-tempel"], sideQuests: {},
     logs: [{ id: makeId(), day: 1, hour: 8, minute: 0, text: "Dein Weg beginnt in Aurelion. Die Stadt ist voller Möglichkeiten, doch du bist noch niemandem etwas schuldig.", kind: "story" }],
@@ -33,7 +34,14 @@ function withLogAndTime(state: GameState, text: string, kind: GameLogEntry["kind
 }
 function grantExperience(input: GameState, amount: number): GameState {
   let player = { ...input.player, xp: input.player.xp + amount };
-  let next = addLog({ ...input, player }, `Du erhältst ${amount} Erfahrungspunkte.`, "system");
+  const companions = (input.companions ?? []).map((companion) => {
+    let experience = (companion.experience ?? 0) + Math.floor(amount * (companion.active ? 1 : 0.5));
+    let level = companion.level;
+    while (experience >= level * 100) { experience -= level * 100; level += 1; }
+    const gained = level - companion.level;
+    return { ...companion, experience, level, maxHp: companion.maxHp + gained * 3, hp: Math.min(companion.maxHp + gained * 3, companion.hp + gained * 3), attackBonus: companion.attackBonus + (gained > 0 ? 1 : 0) };
+  });
+  let next = addLog({ ...input, player, companions }, `Du erhältst ${amount} Erfahrungspunkte. Deine Begleiter sammeln ebenfalls Erfahrung.`, "system");
   while (player.xp >= player.level * 100) {
     player = { ...player, level: player.level + 1, maxHp: player.maxHp + 4, hp: player.maxHp + 4, maxMana: player.maxMana + 2, mana: player.maxMana + 2 };
     next = addLog({ ...next, player }, `Stufenaufstieg! Du erreichst Stufe ${player.level}. Deine maximalen Lebenspunkte steigen um 4 und dein maximales Mana um 2.`, "system");
@@ -43,6 +51,14 @@ function grantExperience(input: GameState, amount: number): GameState {
 
 function enemyTurn(state: GameState, defended = false): GameState {
   if (!state.combat) return state;
+  const effects = state.combat.effects ?? [];
+  if (effects.length) {
+    const damage = effects.reduce((sum, effect) => sum + effect.damagePerTurn, 0);
+    const hp = Math.max(0, state.combat.hp - damage);
+    const remaining = effects.map((effect) => ({ ...effect, turns: effect.turns - 1 })).filter((effect) => effect.turns > 0);
+    state = addLog({ ...state, combat: { ...state.combat, hp, effects: remaining } }, `${effects.map((effect) => effect.name).join(" und ")} verursacht ${damage} Schaden.`, "combat");
+    if (hp <= 0) return state.combat.enemyId === "crypt-guardian" ? guardianVictory(state) : victory(state);
+  }
   const armor = 10 + attributeModifier(state.player.attributes.dexterity) +
     (state.player.inventory.find((i) => i.equipped && i.type === "armor")?.defenseBonus ?? 0);
   const difficulty = state.difficulty ?? "normal";
@@ -57,7 +73,9 @@ function enemyTurn(state: GameState, defended = false): GameState {
     const baseDamage = roll(state.combat.damageMax - state.combat.damageMin + 1) + state.combat.damageMin - 1;
     const damage = Math.max(1, baseDamage + tuning.damage - (defended ? 2 : 0));
     const hp = Math.max(0, state.player.hp - damage);
-    let next = addLog({ ...state, player: { ...state.player, hp } }, `Der Wegelagerer trifft${defended ? " trotz deiner Deckung" : ""} und verursacht ${damage} Schaden.`, "combat");
+    const armorItem = state.player.inventory.find((item) => item.equipped && item.type === "armor");
+    const inventory = armorItem ? state.player.inventory.map((item) => item.id === armorItem.id ? { ...item, durability: Math.max(0, (item.durability ?? 100) - 1) } : item) : state.player.inventory;
+    let next = addLog({ ...state, player: { ...state.player, hp, inventory } }, `${state.combat.enemyName} trifft${defended ? " trotz deiner Deckung" : ""} dich und verursacht ${damage} Schaden.`, "combat");
     if (hp <= 0) {
       next = { ...next, player: { ...next.player, hp: 1 }, combat: null, locationId: "aurelion-stadttor" };
       next = addLog(next, "Deine Kräfte schwinden. Eine Patrouille findet dich später bewusstlos am Weg. Du kommst mit dem Schrecken davon und erwachst am Osttor mit 1 LP.", "system");
@@ -104,18 +122,21 @@ function playerAttack(state: GameState): GameState {
   const { player, combat } = state;
   const attribute = player.classOrigin === "Magier" ? "intelligence" :
     player.classOrigin === "Schurke" || player.classOrigin === "Waldläufer" ? "dexterity" : "strength";
-  const weaponBonus = player.inventory.find((item) => item.equipped && item.type === "weapon")?.attackBonus ?? 0;
+  const weapon = player.inventory.find((item) => item.equipped && item.type === "weapon");
+  const weaponBonus = (weapon?.attackBonus ?? 0) * ((weapon?.durability ?? 100) < 20 ? 0.5 : 1);
   const modifier = attributeModifier(player.attributes[attribute]) + 2 + weaponBonus + (state.skills?.blade ?? 0) + (state.talents?.includes("combat-training") ? 1 : 0);
   const die = roll();
   const total = die + modifier;
   if (die === 1 || (die !== 20 && total < combat.armorClass)) {
-    const next = addLog({ ...state, combat: { ...combat, round: combat.round + 1 } }, `Dein Angriff verfehlt (Wurf ${die} + ${modifier} = ${total} gegen RK ${combat.armorClass}).`, "combat");
+    const worn = weapon ? { ...state, player: { ...player, inventory: player.inventory.map((item) => item.id === weapon.id ? { ...item, durability: Math.max(0, (item.durability ?? 100) - 1) } : item) } } : state;
+    const next = addLog({ ...worn, combat: { ...combat, round: combat.round + 1 } }, `Dein Angriff verfehlt (Wurf ${die} + ${modifier} = ${total} gegen RK ${combat.armorClass}).`, "combat");
     return enemyTurn(next);
   }
   const weaponDamage = 4 + Math.max(0, attributeModifier(player.attributes[attribute]));
   const damage = roll(weaponDamage) + (die === 20 ? roll(weaponDamage) : 0);
   const hp = Math.max(0, combat.hp - damage);
-  let next = addLog({ ...state, combat: { ...combat, hp } }, `${die === 20 ? "Kritischer Treffer! " : "Treffer! "}Du verursachst ${damage} Schaden.`, "combat");
+  const worn = weapon ? { ...state, player: { ...player, inventory: player.inventory.map((item) => item.id === weapon.id ? { ...item, durability: Math.max(0, (item.durability ?? 100) - 1) } : item) } } : state;
+  let next = addLog({ ...worn, combat: { ...combat, hp } }, `${die === 20 ? "Kritischer Treffer! " : "Treffer! "}Du verursachst ${damage} Schaden.`, "combat");
   if (hp <= 0) return combat.enemyId === "crypt-guardian" ? guardianVictory(next) : victory(next);
   next = { ...next, combat: { ...next.combat!, round: combat.round + 1 } };
   return enemyTurn(next);
@@ -165,14 +186,14 @@ function drinkPotionInCombat(state: GameState): GameState {
 
 function handleTalk(state: GameState, npcId: string): GameState {
   const npc = NPCS.find((entry) => entry.id === npcId);
-  if (!npc || npc.locationId !== state.locationId) return addLog(state, "Diese Person ist gerade nicht hier.", "system");
-  let next = withLogAndTime(state, `${npc.name}: „${npc.greeting}“`, "story", 3);
+  if (!npc || getNpcLocation(npcId, state.hour) !== state.locationId) return addLog(state, "Diese Person ist gerade nicht hier. Ihre Tagesroutine führt sie momentan an einen anderen Ort.", "system");
+  const relation = Math.min(100, (state.npcRelations?.[npcId] ?? 0) + 1);
+  const memory = `${npc.name} hat dich an Tag ${state.day} in ${state.locationId} getroffen.`;
+  const socialState = { ...state, npcRelations: { ...(state.npcRelations ?? {}), [npcId]: relation }, npcMemories: { ...(state.npcMemories ?? {}), [npcId]: [...(state.npcMemories?.[npcId] ?? []), memory].slice(-10) } };
+  let next = withLogAndTime(socialState, `${npc.name}: „${npc.greeting}“${relation >= 3 ? " Sie scheint dich inzwischen wiederzuerkennen." : ""}`, "story", 3);
   if (npcId === "mara") {
     if (next.flags.includes("goods-found") && next.questStatus === "active") {
-      const inventory = next.player.inventory.filter((item) => item.id !== "missing-goods");
-      next = { ...next, questStatus: "complete", player: { ...next.player, inventory, coins: next.player.coins + 40 }, flags: [...next.flags, "delivery-returned"], factionReputation: { ...(next.factionReputation ?? {}), adventurers: (next.factionReputation?.adventurers ?? 0) + 2, merchants: (next.factionReputation?.merchants ?? 0) + 2 } };
-      next = addLog(next, "Mara erkennt das Siegel auf der Kiste. „Ausgezeichnet. Du hast der Gilde einen großen Gefallen getan.“ Sie zahlt dir 40 Münzen. Quest abgeschlossen: Die verschwundene Lieferung.", "quest");
-      next = grantExperience(next, 80);
+      next = addLog(next, "Mara erkennt das Siegel. „Du hast die Lieferung gefunden. Wie wir damit umgehen, liegt nun bei dir.“ Du kannst die Kiste ehrlich zurückgeben oder sie anderweitig verwerten.", "quest");
     } else if (next.questStatus === "not-started") {
       next = addLog(next, "Mara erzählt von einer Händlerlieferung, die auf dem Ostweg verschwunden ist. Sie bietet dir 40 Münzen für die Rückkehr der versiegelten Kiste. Sie rät dir, zuerst am Osttor nachzufragen.", "quest");
     } else if (next.questStatus === "active") {
@@ -201,7 +222,8 @@ export function availableActions(state: GameState): GameAction[] {
     const actions: GameAction[] = [
       { id: "attack", label: "Angreifen", description: "Führe einen Waffenangriff aus.", command: "attack", variant: "primary" },
       { id: "defend", label: "Verteidigen", description: "Verringere den Schaden des nächsten Treffers.", command: "defend" },
-      { id: "potion", label: "Heiltrank trinken", description: "Stellt Lebenspunkte wieder her.", command: "potion", disabled: !state.player.inventory.some((item) => item.heal && item.heal >= 8 && item.quantity > 0) },
+      { id: "potion", label: "Heiltrank trinken", description: "Stellt Lebenspunkte wieder her.", command: "potion", disabled: !state.player.inventory.some((item) => item.heal && item.quantity > 0) },
+      { id: "bleeding-strike", label: "Verwundender Schlag · 2 Mana", description: "Ein gezielter Treffer verursacht zusätzlich Blutungsschaden über zwei Runden.", command: "combat:bleeding-strike", disabled: state.player.mana < 2 },
       { id: "flee", label: "Fliehen", description: "Versuche, dich aus dem Kampf zu lösen.", command: "flee", variant: "danger" },
     ];
     if (state.player.classOrigin === "Magier") actions.splice(1, 0, { id: "arcane-bolt", label: "Arkane Geschosse · 3 Mana", description: "Wirke einen magischen Angriff aus der Distanz.", command: "spell:arcane-bolt", disabled: state.player.mana < 3 });
@@ -209,6 +231,13 @@ export function availableActions(state: GameState): GameAction[] {
     return actions;
   }
   let actions = [...ACTIONS[state.locationId]];
+  if (state.locationId === "aurelion-gildenviertel" && state.questStatus === "active") {
+    if (state.flags.includes("goods-found")) actions.push(
+      { id: "delivery-return", label: "Lieferung ehrlich zurückgeben", description: "Erhalte die volle Belohnung und verbessere deinen Ruf.", command: "quest:delivery:return", variant: "primary" },
+      { id: "delivery-keep", label: "Lieferung heimlich verkaufen", description: "Erhalte eine kleinere Sofortzahlung, riskierst aber deinen Ruf.", command: "quest:delivery:keep", variant: "danger" },
+    );
+    else actions.push({ id: "delivery-confess", label: "Auftrag bei Mara abbrechen", description: "Gestehe, dass du die Lieferung nicht finden konntest.", command: "quest:delivery:confess", variant: "secondary" });
+  }
   if (state.locationId === "banditenlager" && state.flags.includes("goods-found")) {
     actions = [
       { id: "return", label: "Mit der Lieferung nach Aurelion zurückkehren", description: "Bringe die versiegelte Kiste zu Mara.", command: "travel:aurelion-gildenviertel", variant: "primary" },
@@ -235,6 +264,21 @@ export function availableActions(state: GameState): GameAction[] {
 
 function performBaseAction(input: GameState, command: string): GameState {
   if (input.combat) {
+    if (command === "combat:bleeding-strike") {
+      if (input.player.mana < 2) return addLog(input, "Dir fehlt das Mana für diesen gezielten Angriff.", "system");
+      const attribute = input.player.classOrigin === "Magier" ? "intelligence" : input.player.classOrigin === "Schurke" || input.player.classOrigin === "Waldläufer" ? "dexterity" : "strength";
+      const weapon = input.player.inventory.find((item) => item.equipped && item.type === "weapon");
+      const modifier = attributeModifier(input.player.attributes[attribute]) + 2 + (weapon?.attackBonus ?? 0) + (input.skills?.blade ?? 0);
+      const die = roll();
+      const paid = { ...input, player: { ...input.player, mana: input.player.mana - 2 } };
+      if (die === 1 || (die !== 20 && die + modifier < input.combat.armorClass)) return enemyTurn(addLog({ ...paid, combat: { ...input.combat, round: input.combat.round + 1 } }, `Der verwundende Schlag verfehlt (Wurf ${die} + ${modifier}).`, "combat"));
+      const damage = roll(6) + Math.max(0, attributeModifier(input.player.attributes[attribute]));
+      const effects = [...(input.combat.effects ?? []).filter((effect) => effect.id !== "bleed"), { id: "bleed", name: "Blutung", turns: 2, damagePerTurn: 2 }];
+      const hp = Math.max(0, input.combat.hp - damage);
+      let next = addLog({ ...paid, combat: { ...input.combat, hp, effects, round: input.combat.round + 1 } }, `Dein verwundender Schlag trifft für ${damage} Schaden. Der Gegner beginnt zu bluten.`, "combat");
+      if (hp <= 0) return input.combat.enemyId === "crypt-guardian" ? guardianVictory(next) : victory(next);
+      return enemyTurn(next);
+    }
     if (command === "attack") return playerAttack(input);
     if (command === "spell:arcane-bolt" && input.player.classOrigin === "Magier") {
       if (input.player.mana < 3) return addLog(input, "Dein Mana reicht für diesen Zauber nicht aus.", "system");
@@ -380,10 +424,45 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
   const talents = input.talents ?? [];
   const companions = input.companions ?? [];
   const requiresCalm = command.startsWith("recruit:") || command.startsWith("companion:") ||
-    command.startsWith("train:") || command.startsWith("learn:") || command.startsWith("join-faction:") ||
-    command.startsWith("gather:") || command.startsWith("craft:") || command.startsWith("explore:") ||
+    command.startsWith("train:") || command.startsWith("learn:") || command.startsWith("join-faction:") || command.startsWith("quest:") || command.startsWith("repair:") || command.startsWith("enchant:") ||
+    command.startsWith("gather:" || command.startsWith("craft:") || command.startsWith("explore:") ||
     command.startsWith("ruins:") || command === "start-combat";
   if (input.combat && requiresCalm) return addLog(input, "Während eines Kampfes ist dafür keine Zeit.", "system");
+  if (command === "quest:delivery:return" || command === "quest:delivery:keep") {
+    if (input.locationId !== "aurelion-gildenviertel" || input.questStatus !== "active" || !input.flags.includes("goods-found")) return addLog(input, "Die gefundene Lieferung kannst du nur bei Mara im Gildenhaus übergeben oder verwerten.", "system");
+    const keep = command.endsWith(":keep");
+    const inventory = input.player.inventory.filter((item) => item.id !== "missing-goods");
+    const next = { ...input, questStatus: "complete" as const, player: { ...input.player, inventory, coins: input.player.coins + (keep ? 18 : 40) }, flags: [...new Set([...input.flags, keep ? "delivery-kept" : "delivery-returned"])], factionReputation: { ...(input.factionReputation ?? {}), adventurers: (input.factionReputation?.adventurers ?? 0) + (keep ? -3 : 2), merchants: (input.factionReputation?.merchants ?? 0) + (keep ? -5 : 2) } };
+    const resolved = addLog(next, keep ? "Du lässt die Kiste verschwinden und erhältst 18 Münzen. Die Händlergilde erfährt davon: Dein Ruf bei den Händlern und Abenteurern sinkt." : "Du übergibst Mara die unversehrte Lieferung. Sie zahlt dir 40 Münzen und dein Ruf bei Händler- und Abenteurergilde steigt. Quest abgeschlossen.", "quest");
+    return grantExperience(resolved, keep ? 35 : 80);
+  }
+  if (command === "quest:delivery:confess") {
+    if (input.locationId !== "aurelion-gildenviertel" || input.questStatus !== "active" || input.flags.includes("goods-found")) return addLog(input, "Dieser Auftrag kann hier nicht abgebrochen werden.", "system");
+    return addLog({ ...input, questStatus: "complete", flags: [...new Set([...input.flags, "delivery-confessed"])], factionReputation: { ...(input.factionReputation ?? {}), adventurers: (input.factionReputation?.adventurers ?? 0) - 1 } }, "Du gestehst Mara, dass du die Lieferung nicht finden konntest. Sie nimmt den Auftrag zurück, wird dir aber vorerst weniger vertrauen.", "quest");
+  }
+  if (command === "companion:train:liva") {
+    const current = companions.find((entry) => entry.id === "liva");
+    if (!current || input.locationId !== "aurelion-gildenviertel" || input.player.coins < 30) return addLog(input, "Liva kann nur im Gildenhaus trainieren. Die gemeinsame Ausbildung kostet 30 Münzen.", "system");
+    return addLog({ ...input, player: { ...input.player, coins: input.player.coins - 30 }, companions: companions.map((entry) => entry.id === "liva" ? { ...entry, level: entry.level + 1, maxHp: entry.maxHp + 3, hp: Math.min(entry.maxHp + 3, entry.hp + 3), attackBonus: entry.attackBonus + 1, loyalty: Math.min(entry.loyalty + 3, 100), memories: [...entry.memories, "Ihr habt gemeinsam im Gildenhaus trainiert."].slice(-12) } : entry) }, "Liva trainiert mit dir. Ihre Kampffähigkeiten und ihre Loyalität wachsen.", "system");
+  }
+  if (command.startsWith("repair:")) {
+    if (input.locationId !== "aurelion-werkstatt") return addLog(input, "Ausrüstung kann nur in den Werkhöfen der Zünfte repariert werden.", "system");
+    const item = input.player.inventory.find((entry) => entry.id === command.slice(7) && (entry.type === "weapon" || entry.type === "armor"));
+    if (!item) return addLog(input, "Diesen Ausrüstungsgegenstand gibt es nicht.", "system");
+    const max = item.maxDurability ?? 100; const current = item.durability ?? 100; const fee = Math.max(1, Math.ceil((max - current) / 5));
+    if (current >= max) return addLog(input, "Dieser Gegenstand ist bereits vollständig instand.", "system");
+    if (input.player.coins < fee) return addLog(input, `Die Reparatur kostet ${fee} Münzen.`, "system");
+    return addLog({ ...input, player: { ...input.player, coins: input.player.coins - fee, inventory: input.player.inventory.map((entry) => entry.id === item.id ? { ...entry, durability: max } : entry) } }, `${item.name} wurde für ${fee} Münzen vollständig repariert.`, "system");
+  }
+  if (command.startsWith("enchant:")) {
+    if (input.locationId !== "aurelion-akademie") return addLog(input, "Verzauberungen kann nur die Akademie der Sieben Künste durchführen.", "system");
+    const item = input.player.inventory.find((entry) => entry.id === command.slice(8) && (entry.type === "weapon" || entry.type === "armor"));
+    if (!item || item.enchanted) return addLog(input, "Dieser Gegenstand kann nicht weiter verzaubert werden.", "system");
+    if (input.player.coins < 30 || (input.player.inventory.find((entry) => entry.id === "runensplitter")?.quantity ?? 0) < 1) return addLog(input, "Eine Verzauberung benötigt 30 Münzen und einen Runensplitter.", "system");
+    const used = consumeMaterials(input, [{ id: "runensplitter", quantity: 1 }])!;
+    const inventory = used.player.inventory.map((entry) => entry.id === item.id ? { ...entry, enchanted: true, rarity: "rare" as const, attackBonus: entry.type === "weapon" ? (entry.attackBonus ?? 0) + 1 : entry.attackBonus, defenseBonus: entry.type === "armor" ? (entry.defenseBonus ?? 0) + 1 : entry.defenseBonus } : entry);
+    return addLog({ ...used, player: { ...used.player, coins: used.player.coins - 30, inventory } }, `${item.name} wurde mit einem Runensplitter verzaubert. Seine Werte verbessern sich dauerhaft.`, "system");
+  }
   if (command === "recruit:liva") {
     if (input.locationId !== "aurelion-schenke" || !input.flags.includes("liva-met")) return addLog(input, "Liva ist gerade nicht bereit, sich dir anzuschließen. Sprich zuerst mit ihr in der Schenke.", "system");
     if (companions.length >= 1) return addLog(input, "Du kannst derzeit nur eine Begleitperson mitnehmen. Verabschiede dich zuerst von deinem bisherigen Gefährten.", "system");

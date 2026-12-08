@@ -39,6 +39,8 @@ export const RECIPES = [
     requiredRank: 0, fee: 4, materials: [{ id: "leather", quantity: 2 }, { id: "wood", quantity: 1 }],
     output: { id: "crafted-leather-armor", name: "Verstärkter Lederharnisch", description: "Sorgfältig vernähte Lederschichten. Verteidigung +2.", type: "armor" as const, quantity: 1, weight: 3.5, value: 28, defenseBonus: 2 },
   },
+  { id: "greater-healing-potion", name: "Starker Heiltrank", profession: "alchemy", professionName: "Alchemie", requiredRank: 2, fee: 8, materials: [{ id: "herbs", quantity: 3 }, { id: "runensplitter", quantity: 1 }], output: { id: "greater-potion", name: "Starker Heiltrank", description: "Ein konzentrierter Trank. Stellt 20 Lebenspunkte wieder her.", type: "consumable" as const, quantity: 1, weight: 0.5, value: 28, heal: 20 } },
+  { id: "runic-sword", name: "Runenklinge", profession: "smithing", professionName: "Schmiedekunst", requiredRank: 2, fee: 12, materials: [{ id: "iron-ore", quantity: 3 }, { id: "runensplitter", quantity: 1 }, { id: "wood", quantity: 1 }], output: { id: "runic-sword", name: "Runenklinge", description: "Eine mit alten Zeichen versehene Klinge. Angriff +4.", type: "weapon" as const, quantity: 1, weight: 2.4, value: 90, attackBonus: 4, rarity: "rare" as const } },
 ] as const;
 
 export const COMPANION_PROFILE = {

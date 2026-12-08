@@ -383,3 +383,24 @@ test("Drei manuelle Speicherplätze lassen sich sichern, laden und einzeln lösc
     else global.window = previousWindow;
   }
 });
+
+
+test("Questentscheidung: ehrliche Rückgabe und heimliche Verwertung haben unterschiedliche Folgen",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-gildenviertel",questStatus:"active",flags:["goods-found"],player:{...state.player,inventory:[...state.player.inventory,{id:"missing-goods",name:"Kiste",description:"Test",type:"quest",quantity:1,weight:4}]}};
+ const honest=performAction(state,"quest:delivery:return");assert.ok(honest.flags.includes("delivery-returned"));assert.equal(honest.player.coins,state.player.coins+40);assert.equal(honest.factionReputation.merchants,2);
+ const selfish=performAction(state,"quest:delivery:keep");assert.ok(selfish.flags.includes("delivery-kept"));assert.equal(selfish.player.coins,state.player.coins+18);assert.equal(selfish.factionReputation.merchants,-5);
+});
+test("Dynamische Tagesroutinen verschieben NPCs zwischen Aurelioner Orten",()=>{
+ const {getNpcLocation,getMarketPrice,getWorldEvent}=require("../.test-build/world-systems.js");assert.equal(getNpcLocation("liva",9),"aurelion-schenke");assert.equal(getNpcLocation("liva",14),"aurelion-grossmarkt");assert.equal(getNpcLocation("liva",19),"aurelion-schenke");
+ const state={day:6,hour:12,factionReputation:{merchants:10}};assert.ok(getMarketPrice(state,"bread",10)<10);assert.match(getWorldEvent(state).title,/Markttag/);
+});
+test("Verwundender Schlag verursacht über Folgerunden Blutungsschaden",()=>{
+ let state=createNewGame(createRogue());state={...state,player:{...state.player,mana:10},combat:{enemyId:"test",enemyName:"Testgegner",description:"Test",hp:40,maxHp:40,armorClass:1,attackBonus:0,damageMin:1,damageMax:1,round:1}};
+ state=withRandom(.99,()=>performAction(state,"combat:bleeding-strike"));assert.ok(state.logs.some((entry)=>/Blutung verursacht 2 Schaden/.test(entry.text)));assert.equal(state.combat.effects[0].turns,1);
+});
+test("Reparatur und Runenverzauberung verändern Ausrüstung nur am richtigen Ort",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-werkstatt",player:{...state.player,coins:100,inventory:[...state.player.inventory,{id:"test-blade",name:"Testklinge",description:"Test",type:"weapon",quantity:1,weight:2,attackBonus:2,equipped:true,durability:50,maxDurability:100}]}};
+ state=performAction(state,"repair:test-blade");assert.equal(state.player.inventory.find((item)=>item.id==="test-blade").durability,100);
+ state={...state,locationId:"aurelion-akademie",player:{...state.player,inventory:[...state.player.inventory,{id:"runensplitter",name:"Runensplitter",description:"Test",type:"misc",quantity:1,weight:.1}]}};
+ state=performAction(state,"enchant:test-blade");assert.equal(state.player.inventory.find((item)=>item.id==="test-blade").attackBonus,3);assert.equal(state.player.inventory.find((item)=>item.id==="test-blade").enchanted,true);
+});

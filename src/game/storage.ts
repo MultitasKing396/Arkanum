@@ -68,6 +68,9 @@ export function parseGameSave(raw: string): GameState {
     professions: game.professions && typeof game.professions === "object" ? game.professions : { smithing: 0, alchemy: 0, leatherwork: 0 },
     discoveredLocations,
     sideQuests: game.sideQuests && typeof game.sideQuests === "object" ? game.sideQuests : {},
+    npcRelations: game.npcRelations && typeof game.npcRelations === "object" ? game.npcRelations : {},
+    npcMemories: game.npcMemories && typeof game.npcMemories === "object" ? game.npcMemories : {},
+    player: { ...game.player, inventory: game.player.inventory.map((item) => (item.type === "weapon" || item.type === "armor") ? { ...item, durability: item.durability ?? 100, maxDurability: item.maxDurability ?? 100 } : item) },
   };
 }
 

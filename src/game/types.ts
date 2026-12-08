@@ -17,11 +17,12 @@ export interface InventoryItem {
   type: "weapon" | "armor" | "consumable" | "quest" | "misc";
   quantity: number; weight: number; value?: number; heal?: number;
   attackBonus?: number; defenseBonus?: number; equipped?: boolean;
+  durability?: number; maxDurability?: number; rarity?: "common" | "uncommon" | "rare" | "epic" | "legendary"; enchanted?: boolean;
 }
 export interface CompanionState {
   id: string; name: string; role: string; level: number;
   hp: number; maxHp: number; attackBonus: number; armorClass: number;
-  trust: number; bond: number; loyalty: number; active: boolean;
+  trust: number; bond: number; loyalty: number; active: boolean; experience?: number;
   goal: string; memories: string[]; equipment: string[];
 }
 export interface PlayerCharacter {
@@ -33,6 +34,7 @@ export interface CombatState {
   enemyId: string; enemyName: string; description: string;
   hp: number; maxHp: number; armorClass: number; attackBonus: number;
   damageMin: number; damageMax: number; round: number;
+  effects?: { id: string; name: string; turns: number; damagePerTurn: number }[];
 }
 export interface GameLogEntry {
   id: string; day: number; hour: number; minute: number; text: string;
@@ -49,6 +51,8 @@ export interface GameState {
   factionReputation?: Record<string, number>; joinedFactions?: string[];
   professions?: Record<string, number>; discoveredLocations?: LocationId[];
   sideQuests?: Record<string, QuestStatus>;
+  npcRelations?: Record<string, number>;
+  npcMemories?: Record<string, string[]>;
 }
 export interface GameAction {
   id: string; label: string; description?: string; command: string;
