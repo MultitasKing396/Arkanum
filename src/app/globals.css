@@ -133,3 +133,7 @@ body{min-width:320px;overflow-x:hidden}
 .shop-price{white-space:nowrap;color:#e3c88e;font-size:1rem}
 .shop-item .small-button{margin-top:8px;width:100%}
 @media(max-width:640px){.shop-grid{grid-template-columns:1fr}.shop-item p{min-height:0}}
+
+
+/* Persistent game navigation on long mobile screens */
+.nav-tabs{position:sticky;top:env(safe-area-inset-top);z-index:20;background:linear-gradient(180deg,#0c100df5,#0c100de8);backdrop-filter:blur(10px)}
