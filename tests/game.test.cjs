@@ -439,3 +439,10 @@ test("Zwei aktive Begleiter greifen nach einem Spielerzug beide ein",()=>{
  assert.ok(state.logs.some((entry)=>entry.text.includes("Liva Dorn greift ein")));
  assert.ok(state.logs.some((entry)=>entry.text.includes("Kael Varr greift ein")));
 });
+
+
+test("Begleiter können außerhalb ihrer Anwesenheitszeiten nicht rekrutiert werden",()=>{
+ let state=createNewGame(createRogue());state={...state,locationId:"aurelion-schenke",hour:15,flags:["liva-met","kael-met"]};
+ state=performAction(state,"recruit:liva");assert.equal(state.companions.length,0);
+ state=performAction(state,"recruit:kael");assert.equal(state.companions.length,0);
+});

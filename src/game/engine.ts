@@ -257,7 +257,7 @@ export function availableActions(state: GameState): GameAction[] {
   }
   let actions = [...ACTIONS[state.locationId]];
   if (state.locationId === "aurelion-akademie" && state.sideQuests?.["academy-echo"] === "active") actions.push({ id: "decode-echo", label: "Das Runenecho entschlüsseln", description: "Untersuche den Runensplitter gemeinsam mit Elian.", command: "quest:academy:decode", variant: "primary" });
-  if (state.locationId === "aurelion-schenke" && state.flags.includes("kael-met") && !(state.companions ?? []).some((companion) => companion.id === "kael")) actions.push({ id: "recruit-kael", label: "Kael als Begleiter gewinnen", description: "Biete dem Söldner einen Platz in deiner Gruppe an.", command: "recruit:kael", variant: "primary" });
+  if (state.locationId === "aurelion-schenke" && getNpcLocation("kael", state.hour) === state.locationId && state.flags.includes("kael-met") && !(state.companions ?? []).some((companion) => companion.id === "kael")) actions.push({ id: "recruit-kael", label: "Kael als Begleiter gewinnen", description: "Biete dem Söldner einen Platz in deiner Gruppe an.", command: "recruit:kael", variant: "primary" });
   if (state.locationId === "aurelion-gildenviertel" && state.questStatus === "active" && getNpcLocation("mara", state.hour) === state.locationId) {
     if (state.flags.includes("goods-found")) actions.push(
       { id: "delivery-return", label: "Lieferung ehrlich zurückgeben", description: "Erhalte die volle Belohnung und verbessere deinen Ruf.", command: "quest:delivery:return", variant: "primary" },
@@ -271,7 +271,7 @@ export function availableActions(state: GameState): GameAction[] {
       { id: "camp-leave", label: "Zurück zum Waldpfad", command: "travel:waldpfad" },
     ];
   }
-  if (state.locationId === "aurelion-schenke" && state.flags.includes("liva-met") && !(state.companions ?? []).some((companion) => companion.id === "liva")) {
+  if (state.locationId === "aurelion-schenke" && getNpcLocation("liva", state.hour) === state.locationId && state.flags.includes("liva-met") && !(state.companions ?? []).some((companion) => companion.id === "liva")) {
     actions.push({ id: "recruit-liva", label: "Liva als Begleiterin gewinnen", description: "Frag sie, ob ihr gemeinsam dem Geheimnis im Osten nachgeht.", command: "recruit:liva", variant: "primary" });
   }
   if (state.locationId === "ruinenhalle" && state.flags.includes("ruins-trap-disarmed") && !state.flags.includes("ruins-looted")) {
@@ -503,7 +503,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     return addLog({ ...used, player: { ...used.player, coins: used.player.coins - 30, inventory } }, `${item.name} wurde mit einem Runensplitter verzaubert. Seine Werte verbessern sich dauerhaft.`, "system");
   }
   if (command === "recruit:liva") {
-    if (input.locationId !== "aurelion-schenke" || !input.flags.includes("liva-met")) return addLog(input, "Liva ist gerade nicht bereit, sich dir anzuschließen. Sprich zuerst mit ihr in der Schenke.", "system");
+    if (input.locationId !== "aurelion-schenke" || getNpcLocation("liva", input.hour) !== input.locationId || !input.flags.includes("liva-met")) return addLog(input, "Liva ist gerade nicht in der Schenke. Triff sie während ihrer dortigen Aufenthaltszeiten.", "system");
     if (companions.length >= 2) return addLog(input, "Deine Gruppe ist bereits voll. Du kannst höchstens zwei Begleiter mitnehmen.", "system");
     const companion = { ...COMPANION_PROFILE, trust: 1, bond: 1, loyalty: 1, active: true, experience: 0, memories: [COMPANION_PROFILE.firstMemory], equipment: ["Kurzbogen", "Reisemantel"] };
     if (companions.some((companion) => companion.id === "liva")) return addLog(input, "Liva gehört bereits zu deiner Gruppe.", "system");
@@ -511,7 +511,7 @@ function extendedAction(input: GameState, command: string): ExtendedActionResult
     return addLog({ ...input, companions: [...companions, companion], activeCompanionId: activeIds[0] ?? null, activeCompanionIds: activeIds, sideQuests: { ...(input.sideQuests ?? {}), "liva-brother": "active" }, flags: [...new Set([...input.flags, "liva-recruited"])] }, "Liva nickt langsam. „Allein finde ich meinen Bruder nicht. Vielleicht führt uns derselbe Weg weiter.“ Liva schließt sich deiner Gruppe an.", "story");
   }
   if (command === "recruit:kael") {
-    if (input.locationId !== "aurelion-schenke" || !input.flags.includes("kael-met")) return addLog(input, "Kael ist gerade nicht bereit, sich dir anzuschließen. Sprich zuerst mit ihm im Kupfernen Fuchs.", "system");
+    if (input.locationId !== "aurelion-schenke" || getNpcLocation("kael", input.hour) !== input.locationId || !input.flags.includes("kael-met")) return addLog(input, "Kael ist gerade nicht im Kupfernen Fuchs. Triff ihn während seiner abendlichen Aufenthaltszeit.", "system");
     if (companions.length >= 2) return addLog(input, "Deine Gruppe ist bereits voll. Du kannst höchstens zwei Begleiter mitnehmen.", "system");
     if (companions.some((companion) => companion.id === "kael")) return addLog(input, "Kael gehört bereits zu deiner Gruppe.", "system");
     const companion = { id: "kael", name: "Kael Varr", role: "Söldner · Frontkämpfer", level: 1, hp: 22, maxHp: 22, attackBonus: 3, armorClass: 14, trust: 1, bond: 1, loyalty: 1, active: true, experience: 0, goal: "Seinen alten Karawanenbund finden und herausfinden, wer ihn verraten hat.", memories: ["Du hast Kael nicht nach seiner Vergangenheit beurteilt, sondern ihm einen Platz angeboten."], equipment: ["Breitschwert", "Kettenweste"] };
@@ -653,7 +653,7 @@ function companionAssist(state: GameState): GameState {
     const companion = (next.companions ?? []).find((entry) => entry.id === id && entry.active);
     if (!companion) continue;
     const enemy = next.combat;
-    const damage = Math.max(1, Math.floor(Math.random() * 4) + 1 + companion.attackBonus);
+    const damage = Math.max(1, Math.floor(Math.random() * 4) + 1 + companion.attackBonus + Math.floor(companion.loyalty / 50));
     const hp = Math.max(0, enemy.hp - damage);
     next = addLog({ ...next, combat: { ...enemy, hp } }, `${companion.name} greift ein und verursacht ${damage} Schaden.`, "combat");
     if (hp <= 0) {
