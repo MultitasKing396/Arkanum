@@ -14,3 +14,8 @@ export interface GameMasterProposal {
 export interface GameMasterAdapter {
   narrate(request: GameMasterRequest): Promise<GameMasterProposal>;
 }
+
+export interface PlayerIntent {
+  command: string | null;
+  message?: string;
+}
