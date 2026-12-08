@@ -2,7 +2,7 @@
 
 Ein responsives, webbasiertes Fantasy-Rollenspiel im Königreich Artemis. Das erste Abenteuer beginnt in Aurelion.
 
-## Arkanum 0.1 – spielbarer Prototyp
+## Arkanum 0.8 – erweiterter spielbarer Prototyp
 
 Der erste vertikale Spielabschnitt enthält:
 
