@@ -9,21 +9,21 @@ import type { Attributes, ClassOrigin, Difficulty, GameState, LocationId, Race }
 import { FACTIONS, RECIPES, SKILLS, TALENTS } from "@/game/systems";
 import { getMarketPrice, getWorldEvent, getNpcLocation } from "@/game/world-systems";
 
-type Tab = "Abenteuer" | "Handel" | "Charakter" | "Inventar" | "Quests" | "Begleiter" | "Talente" | "Fraktionen" | "Handwerk" | "Erkundung" | "Weltkarte" | "Chronik" | "Einstellungen";
-type MainSection = "Welt" | "Abenteuer" | "Held" | "Inventar" | "Gemeinschaft";
+type Tab = "Abenteuer" | "Handel" | "Charakter" | "Inventar" | "Quests" | "Begleiter" | "Talente" | "Fraktionen" | "Handwerk" | "Erkundung" | "Weltkarte" | "Umgebung" | "Chronik" | "Einstellungen";
+type MainSection = "Welt" | "Inventar" | "Spielen" | "Gruppe" | "Charakter";
 const SECTION_TABS: Record<MainSection, Tab[]> = {
-  Welt: ["Weltkarte", "Erkundung"],
-  Abenteuer: ["Abenteuer", "Quests", "Chronik"],
-  Held: ["Charakter", "Talente"],
+  Welt: ["Weltkarte", "Umgebung", "Erkundung", "Quests", "Chronik", "Fraktionen"],
   Inventar: ["Inventar", "Handel", "Handwerk"],
-  Gemeinschaft: ["Begleiter", "Fraktionen"],
+  Spielen: ["Abenteuer"],
+  Gruppe: ["Begleiter"],
+  Charakter: ["Charakter", "Talente"],
 };
 const NAV_ITEMS: { id: MainSection; label: string }[] = [
   { id: "Welt", label: "Welt" },
-  { id: "Abenteuer", label: "Abenteuer" },
-  { id: "Held", label: "Held" },
   { id: "Inventar", label: "Inventar" },
-  { id: "Gemeinschaft", label: "Gemeinschaft" },
+  { id: "Spielen", label: "Spielen" },
+  { id: "Gruppe", label: "Gruppe" },
+  { id: "Charakter", label: "Charakter" },
 ];
 function sectionForTab(tab: Tab): MainSection | null {
   return (Object.keys(SECTION_TABS) as MainSection[]).find((section) => SECTION_TABS[section].includes(tab)) ?? null;
@@ -31,8 +31,8 @@ function sectionForTab(tab: Tab): MainSection | null {
 function NavigationIcon({ name }: { name: MainSection }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.65, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   if (name === "Welt") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M4.5 15h15M12 3c2.4 2.4 3.5 5.4 3.5 9s-1.1 6.6-3.5 9c-2.4-2.4-3.5-5.4-3.5-9S9.6 5.4 12 3Z"/></svg>;
-  if (name === "Abenteuer") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v13H7a2 2 0 0 1-2-2V4.5Z"/><path d="M5 17.5c0-1.1.9-2 2-2h12M9 8h6M9 11h6"/></svg>;
-  if (name === "Held") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="12" cy="8" r="3.3"/><path d="M5.2 20c.5-3.6 2.8-5.5 6.8-5.5s6.3 1.9 6.8 5.5M4 4.5l2-2M20 4.5l-2-2"/></svg>;
+  if (name === "Spielen") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v13H7a2 2 0 0 1-2-2V4.5Z"/><path d="M5 17.5c0-1.1.9-2 2-2h12M9 8h6M9 11h6"/></svg>;
+  if (name === "Charakter") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="12" cy="8" r="3.3"/><path d="M5.2 20c.5-3.6 2.8-5.5 6.8-5.5s6.3 1.9 6.8 5.5M4 4.5l2-2M20 4.5l-2-2"/></svg>;
   if (name === "Inventar") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M4 8.5h16l-1.2 12H5.2L4 8.5Z"/><path d="M8.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M9 13h6"/></svg>;
   return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="9" cy="8" r="3"/><path d="M3 20c.2-3.3 2.2-5 6-5s5.8 1.7 6 5M17 5.5a3 3 0 0 1 0 5.8M17 15c2.4.3 3.7 1.9 4 5"/></svg>;
 }
@@ -261,8 +261,8 @@ export default function Home() {
   const attackValue = 2 + Math.floor((player.attributes[player.classOrigin === "Magier" ? "intelligence" : player.classOrigin === "Schurke" || player.classOrigin === "Waldläufer" ? "dexterity" : "strength"] - 10) / 2) + (equippedWeapon?.attackBonus ?? 0);
   const defenseValue = 10 + Math.floor((player.attributes.dexterity - 10) / 2) + (equippedArmor?.defenseBonus ?? 0);
 
-  return <main className="app-shell">
-    <header className="topbar">
+  return <main className={tab === "Abenteuer" ? "app-shell immersive-shell" : "app-shell"}>
+    {tab !== "Abenteuer" && <header className="topbar">
       <div className="location-brand">
         <span className="brand-mark">✦</span>
         <div><span className="top-kicker">KÖNIGREICH ARTEMIS</span><strong>{currentLocation.name}</strong></div>
@@ -270,37 +270,48 @@ export default function Home() {
       <button className="icon-button" aria-label="Einstellungen öffnen" onClick={() => setTab(tab === "Einstellungen" ? "Abenteuer" : "Einstellungen")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg>
       </button>
-    </header>
-    {tab !== "Einstellungen" && activeSection && <nav className="section-subnav" aria-label={`${activeSection} Unterbereiche`}>
+    </header>}
+
+    {tab !== "Einstellungen" && tab !== "Abenteuer" && activeSection && <nav className="section-subnav" aria-label={`${activeSection} Unterbereiche`}>
       {sectionTabs.map((entry) => <button key={entry} className="subnav-item" aria-pressed={tab === entry} onClick={() => setTab(entry)}>{entry === "Weltkarte" ? "Karte" : entry === "Charakter" ? "Charakter" : entry === "Inventar" ? "Rucksack" : entry === "Begleiter" ? "Begleiter" : entry}</button>)}
     </nav>}
 
-    {tab === "Abenteuer" && <div className="layout-grid">
-      <section className="scene-card">
-        <div className="scene-banner" role="img" aria-label={`Ansicht von ${currentLocation.name}`}>
-          <div className="scene-artwork" style={{ backgroundImage: `url("${sceneArtwork}")` }} />
-          <div className="scene-banner-copy"><div className="eyebrow">{currentLocation.district}</div><h1>{currentLocation.name}</h1><p>{currentLocation.mood}</p></div>
+    {tab === "Abenteuer" && <section className={`immersive-game ${game.combat ? "in-combat" : ""}`}>
+      <div className="immersive-scene">
+        <div className="immersive-scene-art" style={{ backgroundImage: `url("${sceneArtwork}")` }} />
+        <div className="immersive-scene-shade" />
+        <div className="immersive-scene-heading">
+          <span className="immersive-scene-kicker">{currentLocation.district} <i>·</i> TAG {game.day} <i>·</i> {fmtTime(game.hour, game.minute)}</span>
+          <h1>{currentLocation.name}</h1>
+          <p>{currentLocation.mood}</p>
         </div>
-        <div className="dashboard-vitals">
-          <div className="vital-card"><div><span>LEBEN</span><strong>{player.hp}/{player.maxHp}</strong></div><div className="vital-track"><span className="vital-health" style={{ width: `${Math.max(0, player.hp / player.maxHp * 100)}%` }} /></div></div>
-          <div className="vital-card"><div><span>MANA</span><strong>{player.mana}/{player.maxMana}</strong></div><div className="vital-track"><span className="vital-mana" style={{ width: `${player.maxMana ? Math.max(0, player.mana / player.maxMana * 100) : 0}%` }} /></div></div>
-          <div className="vital-card compact"><div><span>STUFE</span><strong>{player.level}</strong></div></div>
-          <div className="vital-card compact"><div><span>MÜNZEN</span><strong>{player.coins} M</strong></div></div>
+        <div className="immersive-scene-signature"><span>✦</span> KÖNIGREICH ARTEMIS</div>
+      </div>
+      <div className="immersive-story">
+        {game.combat && <div className="combat-panel combat-cinematic"><div className="combat-backdrop"><img src="./art/crypt-guardian.svg" alt="Ein mächtiger Gegner erhebt sich"/></div><div className="combat-heading"><span className="screen-eyebrow">GEFÄHRLICHE BEGEGNUNG</span><span className="tag danger">RUNDE {game.combat.round}</span></div><h2>{game.combat.enemyName}</h2><p>{game.combat.description}</p><div className="enemy-health-label"><span>GEGNERISCHE LEBENSKRAFT</span><strong>{game.combat.hp} / {game.combat.maxHp}</strong></div><div className="enemy-meter"><span style={{width:`${Math.max(0,game.combat.hp/game.combat.maxHp*100)}%`}}/></div>{(game.combat.effects??[]).length>0&&<div className="combat-effects">{game.combat.effects!.map((effect)=><span className="tag danger" key={effect.id}>{effect.name} · {effect.turns} Runden</span>)}</div>}<div className="combat-footer"><span>LEBEN {player.hp}/{player.maxHp}</span><span>{activeCompanions.length?activeCompanions.map((companion)=>companion.name).join(" + ")+" an deiner Seite":"Du kämpfst allein"}</span></div></div>}
+        <div className="narration immersive-narration">
+          <p>{currentLocation.description}</p>
+          {game.locationId === "banditenlager" && game.flags.includes("goods-found") && <p>Du hast die Wache überlistet. Zwischen den Vorräten liegt die gesuchte Lieferkiste. Das Siegel der Händlergilde ist noch unversehrt.</p>}
         </div>
-        <div className="scene-body">
-          {game.combat && <div className="combat-panel combat-cinematic"><div className="combat-backdrop"><img src="./art/crypt-guardian.svg" alt="Der Runenwächter erhebt sich aus der Dunkelheit"/></div><div className="combat-heading"><span className="screen-eyebrow">GEFÄHRLICHE BEGEGNUNG</span><span className="tag danger">RUNDE {game.combat.round}</span></div><h2>{game.combat.enemyName}</h2><p>{game.combat.description}</p><div className="enemy-health-label"><span>GEGNERISCHE LEBENSKRAFT</span><strong>{game.combat.hp} / {game.combat.maxHp}</strong></div><div className="enemy-meter"><span style={{width:`${Math.max(0,game.combat.hp/game.combat.maxHp*100)}%`}}/></div>{(game.combat.effects??[]).length>0&&<div className="combat-effects">{game.combat.effects!.map((effect)=><span className="tag danger" key={effect.id}>{effect.name} · {effect.turns} Runden</span>)}</div>}<div className="combat-footer"><span>DEIN LEBEN {player.hp}/{player.maxHp}</span><span>{activeCompanions.length?`${activeCompanions.map((companion)=>companion.name).join(" + ")} an deiner Seite`:"Du kämpfst allein"}</span></div></div>}
-          <div className="narration"><p>{currentLocation.description}</p>{game.locationId === "aurelion-grossmarkt" && <p>Du bist <strong>{player.name}</strong>, {player.race.toLocaleLowerCase("de-DE")} und {player.classOrigin.toLocaleLowerCase("de-DE")} von Herkunft. Noch kennt dich hier kaum jemand. Doch jede Geschichte beginnt mit einem ersten Schritt.</p>}{game.locationId === "banditenlager" && game.flags.includes("goods-found") && <p>Du hast die Wache überlistet. Zwischen den Vorräten liegt die gesuchte Lieferkiste. Das Siegel der Händlergilde ist noch unversehrt.</p>}</div>
-          <div className="world-event-banner"><strong>{worldEvent.title}</strong><p>{worldEvent.description}</p></div>{latestLog && <div className="system-message">{latestLog.text}</div>}
-          <div className="action-grid">{actions.map((action) => <button key={action.id} className={`game-action ${action.variant ?? ""}`} disabled={action.disabled} onClick={() => act(action.command)}><strong>{action.label}</strong>{action.description && <small>{action.description}</small>}</button>)}</div>
-          <form className="free-action" onSubmit={submitFreeAction}><textarea rows={2} value={freeText} onChange={(e) => setFreeText(e.target.value)} placeholder="Oder beschreibe frei, was du tun möchtest …" /><button className="primary-button" type="submit">Handeln</button></form>
-        </div>
-      </section>
-      <aside className="side-stack">
-        <section className="side-card"><h2>In deiner Nähe</h2>{nearbyNpcs.length ? nearbyNpcs.map((npc) => <div className="npc-row" key={npc.id}><div className="npc-avatar">{npc.initials}</div><div className="npc-meta"><strong>{npc.name}</strong><small>{npc.role}</small></div><button className="small-button" onClick={() => setSelectedNpcId(npc.id)}>Details</button></div>) : <p className="muted">Im Moment ist niemand in deiner unmittelbaren Nähe.</p>}</section>
-        <section className="side-card"><h2>Aktueller Auftrag</h2>{game.questStatus === "not-started" ? <div className="quest-mini"><strong>Noch kein Auftrag</strong><p>Im Gildenhaus warten möglicherweise Arbeit und Hinweise auf dich.</p></div> : <div className="quest-mini"><span className="tag">{game.questStatus === "complete" ? "Abgeschlossen" : "Aktiv"}</span><strong>{questTitle}</strong><p>{game.questStatus === "complete" ? "Die Lieferung wurde zu Mara zurückgebracht." : game.flags.includes("goods-found") ? "Die Kiste ist gefunden. Bring sie zu Mara ins Gildenhaus." : "Finde heraus, was mit dem Händlerkarren auf dem Ostweg geschehen ist."}</p></div>}</section>
-        <section className="side-card"><h2>Letzte Ereignisse</h2><div className="log-list">{game.logs.slice(-4).reverse().map((entry) => <div className="log-entry" key={entry.id}><time>{fmtTime(entry.hour, entry.minute)}</time>{entry.text}</div>)}</div></section>
-      </aside>
-    </div>}
+        <div className="action-heading"><span className="screen-eyebrow">DEIN NÄCHSTER SCHRITT</span><h2>Was möchtest du tun?</h2></div>
+        <div className="action-grid immersive-actions">{actions.map((action) => <button key={action.id} className={`game-action ${action.variant ?? ""}`} disabled={action.disabled} onClick={() => act(action.command)}><strong>{action.label}</strong>{action.description && <small>{action.description}</small>}</button>)}</div>
+        <details className="free-action-details">
+          <summary>Eine eigene Handlung beschreiben</summary>
+          <form className="free-action" onSubmit={submitFreeAction}><textarea rows={2} value={freeText} onChange={(e) => setFreeText(e.target.value)} placeholder="Was möchtest du versuchen? …" /><button className="primary-button" type="submit">Handeln</button></form>
+        </details>
+      </div>
+    </section>}
+
+    {tab === "Umgebung" && <section className="content-card environment-screen">
+      <div className="screen-eyebrow">DEINE UMGEBUNG</div>
+      <h1>{currentLocation.name}</h1>
+      <p className="muted">{currentLocation.description}</p>
+      <div className="environment-section"><div className="section-head"><h2>Personen in deiner Nähe</h2><span className="pill">{nearbyNpcs.length} anwesend</span></div>
+        {nearbyNpcs.length ? nearbyNpcs.map((npc) => <div className="npc-row" key={npc.id}><div className="npc-avatar">{npc.initials}</div><div className="npc-meta"><strong>{npc.name}</strong><small>{npc.role}</small></div><button className="small-button" onClick={() => setSelectedNpcId(npc.id)}>Begegnen</button></div>) : <p className="empty-state">Im Moment ist niemand unmittelbar in deiner Nähe. Vielleicht findest du an einem anderen Ort jemanden.</p>}
+      </div>
+      <div className="environment-section"><h2>Aktueller Auftrag</h2>{game.questStatus === "not-started" ? <div className="quest-mini"><strong>Noch kein Auftrag</strong><p>Im Gildenhaus warten möglicherweise Arbeit und Hinweise auf dich.</p></div> : <div className="quest-mini"><span className="tag">{game.questStatus === "complete" ? "Abgeschlossen" : "Aktiv"}</span><strong>{questTitle}</strong><p>{game.questStatus === "complete" ? "Die Lieferung wurde zu Mara zurückgebracht." : game.flags.includes("goods-found") ? "Die Kiste ist gefunden. Bring sie zu Mara ins Gildenhaus." : "Finde heraus, was mit dem Händlerkarren auf dem Ostweg geschehen ist."}</p></div>}</div>
+      <div className="environment-section"><h2>Was in der Welt geschieht</h2><div className="world-event-banner"><strong>{worldEvent.title}</strong><p>{worldEvent.description}</p></div>{latestLog && <div className="system-message">{latestLog.text}</div>}</div>
+    </section>}
 
     {tab === "Handel" && <section className="content-card"><h1>Handel auf dem Großmarkt</h1>{game.locationId !== "aurelion-grossmarkt" ? <div className="empty-state"><strong>Du bist nicht auf dem Großmarkt.</strong><p>Die Waren von Orin kannst du nur direkt bei seinem Stand in Aurelion kaufen oder verkaufen.</p><button className="small-button" onClick={() => setTab("Weltkarte")}>Großmarkt auf der Weltkarte suchen</button></div> : <><p className="muted">Orin bietet Reisebedarf und einfache Ausrüstung an. Die Preise werden direkt von deinem Münzbestand abgezogen.</p><div className="shop-grid">{[{id:"potion",name:"Heiltrank",description:"Stellt 8 Lebenspunkte wieder her.",price:getMarketPrice(game,"healing-potion",12),detail:"Verbrauchsgegenstand"},{id:"bread",name:"Reisebrot ×2",description:"Zwei Brote. Jedes stellt 2 Lebenspunkte wieder her.",price:getMarketPrice(game,"bread",3),detail:"Verbrauchsgegenstand"},{id:"iron-sword",name:"Stahlschwert",description:"Eine gut ausbalancierte Klinge mit Angriff +3.",price:getMarketPrice(game,"iron-sword",36),detail:"Waffe"},{id:"leather-armor",name:"Lederharnisch",description:"Gehärtetes Leder mit Verteidigung +2.",price:getMarketPrice(game,"leather-armor",30),detail:"Rüstung"}].map((offer) => <article className="shop-item" key={offer.id}><div className="section-head"><div><h2>{offer.name}</h2><span className="pill">{offer.detail}</span></div><strong className="shop-price">{offer.price} M</strong></div><p>{offer.description}</p><button className="small-button" disabled={game.combat !== null || player.coins < offer.price} onClick={() => act(`buy:${offer.id}`)}>{player.coins < offer.price ? "Zu teuer" : "Kaufen"}</button></article>)}</div><h2>Deine Waren verkaufen</h2>{player.inventory.filter((item) => !item.equipped && item.type !== "quest" && item.quantity > 0).length === 0 ? <p className="empty-state">Du hast derzeit keine verkaufbaren Gegenstände dabei.</p> : player.inventory.filter((item) => !item.equipped && item.type !== "quest" && item.quantity > 0).map((item) => <div className="item-row" key={item.id}><div><strong>{item.name}</strong><small>{item.description} · Menge: {item.quantity}</small></div><button className="small-button" disabled={game.combat !== null} onClick={() => act(`sell:${item.id}`)}>Verkaufen · {Math.max(1,Math.floor((item.value ?? 4)/2))} M</button></div>)}</>}</section>}
     {tab === "Charakter" && <section className="content-card character-screen"><div className="screen-eyebrow">DER HELD VON ARTEMIS</div>
@@ -355,6 +366,6 @@ export default function Home() {
         <NavigationIcon name={item.id}/><span>{item.label}</span>
       </button>)}
     </nav>
-    <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS</footer>
+    {tab !== "Abenteuer" && <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS</footer>}
   </main>;
 }
