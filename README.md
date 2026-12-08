@@ -27,9 +27,9 @@ npm install
 npm run dev
 ```
 
-Danach http://localhost:3000 öffnen. Die veröffentlichte Testversion wird nach erfolgreichem GitHub-Pages-Build unter https://multitasking396.github.io/Arkanum/ erreichbar sein.
+Danach http://localhost:3000 öffnen. Die veröffentlichte Testversion ist nach erfolgreichem Deployment unter https://multitasking396.github.io/Arkanum/ erreichbar. Die veröffentlichte Testversion wird nach erfolgreichem GitHub-Pages-Build unter https://multitasking396.github.io/Arkanum/ erreichbar sein.
 
-Prüfungen: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`.
+Prüfungen: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`. Der Ablauf für einen ersten Durchgang steht in `docs/PLAYTEST.md`.
 
 ## Architektur
 
@@ -39,6 +39,10 @@ Prüfungen: `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build`
 - `src/ai`: Schnittstelle für den späteren KI-Spielleiter
 - `prisma`: geplantes persistentes Datenmodell
 - `docs`: Welt-, Regel- und Entwicklungsdokumentation
+
+## Veröffentlichung der Testversion
+
+Der Workflow `Test and deploy Arkanum` baut die App und veröffentlicht sie über GitHub Pages. Falls ein Commit keinen automatischen Lauf auslöst, kann der Workflow unter [GitHub Actions](https://github.com/MultitasKing396/Arkanum/actions/workflows/arkanum.yml) über **Run workflow** auf dem Branch `main` gestartet werden.
 
 ## Grenzen von 0.1
 
