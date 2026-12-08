@@ -9,7 +9,32 @@ import type { Attributes, ClassOrigin, GameState, LocationId, Race } from "@/gam
 import { FACTIONS, RECIPES, SKILLS, TALENTS } from "@/game/systems";
 
 type Tab = "Abenteuer" | "Handel" | "Charakter" | "Inventar" | "Quests" | "Begleiter" | "Talente" | "Fraktionen" | "Handwerk" | "Erkundung" | "Weltkarte" | "Chronik" | "Einstellungen";
-const TABS: Tab[] = ["Abenteuer", "Handel", "Charakter", "Inventar", "Quests", "Begleiter", "Talente", "Fraktionen", "Handwerk", "Erkundung", "Weltkarte", "Chronik", "Einstellungen"];
+type MainSection = "Welt" | "Abenteuer" | "Held" | "Inventar" | "Gemeinschaft";
+const SECTION_TABS: Record<MainSection, Tab[]> = {
+  Welt: ["Weltkarte", "Erkundung"],
+  Abenteuer: ["Abenteuer", "Quests", "Chronik"],
+  Held: ["Charakter", "Talente"],
+  Inventar: ["Inventar", "Handel", "Handwerk"],
+  Gemeinschaft: ["Begleiter", "Fraktionen"],
+};
+const NAV_ITEMS: { id: MainSection; label: string }[] = [
+  { id: "Welt", label: "Welt" },
+  { id: "Abenteuer", label: "Abenteuer" },
+  { id: "Held", label: "Held" },
+  { id: "Inventar", label: "Inventar" },
+  { id: "Gemeinschaft", label: "Gemeinschaft" },
+];
+function sectionForTab(tab: Tab): MainSection | null {
+  return (Object.keys(SECTION_TABS) as MainSection[]).find((section) => SECTION_TABS[section].includes(tab)) ?? null;
+}
+function NavigationIcon({ name }: { name: MainSection }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.65, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (name === "Welt") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M4.5 15h15M12 3c2.4 2.4 3.5 5.4 3.5 9s-1.1 6.6-3.5 9c-2.4-2.4-3.5-5.4-3.5-9S9.6 5.4 12 3Z"/></svg>;
+  if (name === "Abenteuer") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v13H7a2 2 0 0 1-2-2V4.5Z"/><path d="M5 17.5c0-1.1.9-2 2-2h12M9 8h6M9 11h6"/></svg>;
+  if (name === "Held") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="12" cy="8" r="3.3"/><path d="M5.2 20c.5-3.6 2.8-5.5 6.8-5.5s6.3 1.9 6.8 5.5M4 4.5l2-2M20 4.5l-2-2"/></svg>;
+  if (name === "Inventar") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M4 8.5h16l-1.2 12H5.2L4 8.5Z"/><path d="M8.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M9 13h6"/></svg>;
+  return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="9" cy="8" r="3"/><path d="M3 20c.2-3.3 2.2-5 6-5s5.8 1.7 6 5M17 5.5a3 3 0 0 1 0 5.8M17 15c2.4.3 3.7 1.9 4 5"/></svg>;
+}
 const RACES: Race[] = ["Mensch", "Elf", "Zwerg", "Ork"];
 const CLASSES: ClassOrigin[] = ["Krieger", "Schurke", "Magier", "Waldläufer", "Kleriker", "Barde"];
 const fmtTime = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
@@ -168,24 +193,36 @@ export default function Home() {
   const companions = game.companions ?? [];
   const activeCompanion = companions.find((companion) => companion.id === game.activeCompanionId);
   const discoveredLocations = new Set(game.discoveredLocations ?? ["aurelion-grossmarkt", "aurelion-gildenviertel", "aurelion-schenke", "aurelion-stadttor", "waldpfad", "banditenlager"]);
+  const activeSection = sectionForTab(tab);
+  const sectionTabs = activeSection ? SECTION_TABS[activeSection] : [];
+  const sceneArtwork = game.locationId.startsWith("aurelion") ? "./art/aurelion-dusk.svg" : game.locationId.includes("ruinen") || game.locationId === "kryptakammer" ? "./art/sunken-ruins.svg" : "./art/emerald-wilds.svg";
 
   return <main className="app-shell">
     <header className="topbar">
-      <div className="brand"><span className="brand-mark">✦</span> ARKANUM</div>
-      <div className="top-stats">
-        <div className="top-stat">ORT<strong>{currentLocation.name}</strong></div>
-        <div className="top-stat">ZEIT<strong>Tag {game.day} · {fmtTime(game.hour, game.minute)}</strong></div>
-        <div className="top-stat">LEBEN<strong>{player.hp}/{player.maxHp}</strong><div className="meter"><span style={{ width: `${player.hp / player.maxHp * 100}%` }} /></div></div>
-        <div className="top-stat">MANA<strong>{player.mana}/{player.maxMana}</strong><div className="meter mana"><span style={{ width: `${player.mana / player.maxMana * 100}%` }} /></div></div>
-        <div className="top-stat">MÜNZEN<strong>{player.coins} M</strong></div>
+      <div className="location-brand">
+        <span className="brand-mark">✦</span>
+        <div><span className="top-kicker">KÖNIGREICH ARTEMIS</span><strong>{currentLocation.name}</strong></div>
       </div>
+      <button className="icon-button" aria-label="Einstellungen öffnen" onClick={() => setTab("Einstellungen")}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+      </button>
     </header>
-    <div className="game-toolbar"><span>{gameMode === "developer" ? "Entwickler-Spielstand" : "Normales Abenteuer"} · v0.7</span><button className="small-button" onClick={() => setShowStartMenu(true)}>Startmenü</button>{gameMode === "normal" ? <button className="small-button" onClick={openDeveloperMode}>Entwicklermodus öffnen</button> : <button className="small-button" onClick={() => { setGame(loadGame()); setGameMode("normal"); setShowStartMenu(false); }}>Normales Spiel laden</button>}</div>
-    <nav className="nav-tabs" aria-label="Spielbereiche">{TABS.map((entry) => <button key={entry} className="nav-tab" aria-pressed={tab === entry} onClick={() => setTab(entry)}>{entry}</button>)}</nav>
+    {tab !== "Einstellungen" && activeSection && <nav className="section-subnav" aria-label={`${activeSection} Unterbereiche`}>
+      {sectionTabs.map((entry) => <button key={entry} className="subnav-item" aria-pressed={tab === entry} onClick={() => setTab(entry)}>{entry === "Weltkarte" ? "Karte" : entry === "Charakter" ? "Charakter" : entry === "Inventar" ? "Rucksack" : entry === "Begleiter" ? "Begleiter" : entry}</button>)}
+    </nav>}
 
     {tab === "Abenteuer" && <div className="layout-grid">
       <section className="scene-card">
-        <div className="scene-banner"><div><div className="eyebrow">{currentLocation.district}</div><h1>{currentLocation.name}</h1><p>{currentLocation.mood}</p></div></div>
+        <div className="scene-banner" role="img" aria-label={`Ansicht von ${currentLocation.name}`}>
+          <div className="scene-artwork" style={{ backgroundImage: `url("${sceneArtwork}")` }} />
+          <div className="scene-banner-copy"><div className="eyebrow">{currentLocation.district}</div><h1>{currentLocation.name}</h1><p>{currentLocation.mood}</p></div>
+        </div>
+        <div className="dashboard-vitals">
+          <div className="vital-card"><div><span>LEBEN</span><strong>{player.hp}/{player.maxHp}</strong></div><div className="vital-track"><span className="vital-health" style={{ width: `${Math.max(0, player.hp / player.maxHp * 100)}%` }} /></div></div>
+          <div className="vital-card"><div><span>MANA</span><strong>{player.mana}/{player.maxMana}</strong></div><div className="vital-track"><span className="vital-mana" style={{ width: `${player.maxMana ? Math.max(0, player.mana / player.maxMana * 100) : 0}%` }} /></div></div>
+          <div className="vital-card compact"><div><span>STUFE</span><strong>{player.level}</strong></div></div>
+          <div className="vital-card compact"><div><span>MÜNZEN</span><strong>{player.coins} M</strong></div></div>
+        </div>
         <div className="scene-body">
           {game.combat && <div className="combat-panel"><div className="section-head"><h2>{game.combat.enemyName}</h2><span className="tag danger">Kampf · Runde {game.combat.round}</span></div><p>{game.combat.description}</p><div className="enemy-meter"><span style={{ width: `${game.combat.hp / game.combat.maxHp * 100}%` }} /></div><small>{game.combat.hp} / {game.combat.maxHp} LP</small></div>}
           <div className="narration"><p>{currentLocation.description}</p>{game.locationId === "aurelion-grossmarkt" && <p>Du bist <strong>{player.name}</strong>, {player.race.toLocaleLowerCase("de-DE")} und {player.classOrigin.toLocaleLowerCase("de-DE")} von Herkunft. Noch kennt dich hier kaum jemand. Doch jede Geschichte beginnt mit einem ersten Schritt.</p>}{game.locationId === "banditenlager" && game.flags.includes("goods-found") && <p>Du hast die Wache überlistet. Zwischen den Vorräten liegt die gesuchte Lieferkiste. Das Siegel der Händlergilde ist noch unversehrt.</p>}</div>
@@ -214,7 +251,14 @@ export default function Home() {
     {tab === "Erkundung" && <section className="content-card"><h1>Erkundung und Dungeons</h1><p className="muted">Die vergessenen Ruinen östlich von Aurelion führen über mehrere Räume in eine versiegelte Krypta. Fallen, Runenmechanismen und ein Wächter sichern den Weg.</p><div className="dungeon-steps">{[{id:"ruins-discovered",name:"Versunkene Pforte",description:"Den versteckten Zugang im Wald entdecken."},{id:"ruins-glyph-read",name:"Runenfolge verstehen",description:"Die Zeichen an der Pforte entschlüsseln."},{id:"ruins-trap-disarmed",name:"Falle entschärfen",description:"Den Mechanismus sichern."},{id:"ruins-looted",name:"Halle der Echos",description:"Die Nischen durchsuchen und den Kryptazugang öffnen."},{id:"crypt-guardian-defeated",name:"Runenwächter",description:"Den Wächter in der Tiefenkammer besiegen."}].map((step,index) => <div className="dungeon-step" key={step.id}><span className={game.flags.includes(step.id) ? "step-marker complete" : "step-marker"}>{game.flags.includes(step.id) ? "✓" : index+1}</span><div><strong>{step.name}</strong><p>{step.description}</p></div></div>)}</div><div className="item-actions"><button className="small-button" disabled={game.locationId !== "waldpfad"} onClick={() => act("explore:ruins")}>Ruinen im Wald suchen</button><button className="small-button" disabled={game.locationId !== "ruinenpforte"} onClick={() => act("ruins:inspect")}>Runen untersuchen</button><button className="small-button" disabled={game.locationId !== "ruinenpforte" || !game.flags.includes("ruins-glyph-read")} onClick={() => act("ruins:disarm")}>Falle entschärfen</button><button className="small-button" disabled={game.locationId !== "ruinenhalle" || !game.flags.includes("ruins-trap-disarmed")} onClick={() => act("ruins:loot")}>Halle durchsuchen</button><button className="small-button" disabled={game.locationId !== "kryptakammer" || game.flags.includes("crypt-guardian-defeated")} onClick={() => act("start-combat")}>Runenwächter herausfordern</button></div></section>}
     {tab === "Weltkarte" && <section className="content-card"><h1>Bekannte Orte</h1><p className="muted">Wähle einen bekannten Ort, um dorthin zu reisen.</p><div className="map-list">{Object.entries(LOCATIONS).filter(([id]) => discoveredLocations.has(id as LocationId) || id === game.locationId).map(([id, place]) => <button key={id} className={game.locationId === id ? "map-place current" : "map-place"} disabled={!!game.combat || !reachableLocations.has(id as LocationId)} onClick={() => act(`travel:${id}`)}><strong>{place.name}</strong><small>{place.district}{game.locationId === id ? " · Dein Standort" : reachableLocations.has(id as LocationId) ? " · Erreichbar" : " · Noch nicht erreichbar"}</small></button>)}</div></section>}
     {tab === "Chronik" && <section className="content-card"><h1>Chronik</h1><div className="log-list full-log">{[...game.logs].reverse().map((entry) => <div className="log-entry" key={entry.id}><time>Tag {entry.day} · {fmtTime(entry.hour,entry.minute)} · {entry.kind.toLocaleUpperCase("de-DE")}</time>{entry.text}</div>)}</div></section>}
-    {tab === "Einstellungen" && <section className="content-card"><h1>Einstellungen</h1><div className="setting-row"><div><strong>Lokaler Spielstand</strong><p>Automatische Speicherung auf diesem Gerät ist aktiv.</p></div><span className="tag">Gespeichert</span></div><div className="setting-row"><div><strong>Sicherung exportieren</strong><p>Lade deinen Charakter, das Inventar und den Questfortschritt als JSON-Datei herunter.</p></div><button className="small-button" onClick={exportSave}>Exportieren</button></div><div className="setting-row"><div><strong>Sicherung importieren</strong><p>Stelle einen zuvor exportierten Arkanum-Spielstand auf diesem Gerät wieder her.</p><input className="file-input" type="file" accept=".json,application/json" onChange={(event) => importSave(event.currentTarget.files?.[0])} /></div></div>{saveNotice && <div className="system-message">{saveNotice}</div>}<div className="setting-row"><div><strong>Neues Abenteuer beginnen</strong><p>Der aktuelle Charakter und Verlauf werden gelöscht.</p></div><button className="danger-button" onClick={() => setShowResetConfirm(true)}>Spielstand löschen</button></div>{showResetConfirm && <div className="system-message"><p>Den gesamten Spielstand wirklich löschen?</p><button className="danger-button" onClick={resetAdventure}>Ja, löschen</button> <button className="small-button" onClick={() => setShowResetConfirm(false)}>Abbrechen</button></div>}<p className="hint">KI-Dialoge, Cloud-Speicherung und geräteübergreifende Spielstände sind noch nicht angeschlossen. Der Prototyp funktioniert ohne Konto und API-Schlüssel.</p></section>}
+    {tab === "Einstellungen" && <section className="content-card"><h1>Einstellungen</h1>
+      <div className="setting-row"><div><strong>Spielmenü</strong><p>Zurück zum Startbildschirm oder den separaten Entwicklerspielstand öffnen.</p></div><div className="item-actions"><button className="small-button" onClick={() => setShowStartMenu(true)}>Startmenü</button>{gameMode === "normal" ? <button className="small-button" onClick={openDeveloperMode}>Entwicklermodus öffnen</button> : <button className="small-button" onClick={() => { setGame(loadGame()); setGameMode("normal"); setShowStartMenu(false); }}>Normales Spiel laden</button>}</div></div>
+      <div className="setting-row"><div><strong>Lokaler Spielstand</strong><p>Automatische Speicherung auf diesem Gerät ist aktiv.</p></div><span className="tag">Gespeichert</span></div><div className="setting-row"><div><strong>Sicherung exportieren</strong><p>Lade deinen Charakter, das Inventar und den Questfortschritt als JSON-Datei herunter.</p></div><button className="small-button" onClick={exportSave}>Exportieren</button></div><div className="setting-row"><div><strong>Sicherung importieren</strong><p>Stelle einen zuvor exportierten Arkanum-Spielstand auf diesem Gerät wieder her.</p><input className="file-input" type="file" accept=".json,application/json" onChange={(event) => importSave(event.currentTarget.files?.[0])} /></div></div>{saveNotice && <div className="system-message">{saveNotice}</div>}<div className="setting-row"><div><strong>Neues Abenteuer beginnen</strong><p>Der aktuelle Charakter und Verlauf werden gelöscht.</p></div><button className="danger-button" onClick={() => setShowResetConfirm(true)}>Spielstand löschen</button></div>{showResetConfirm && <div className="system-message"><p>Den gesamten Spielstand wirklich löschen?</p><button className="danger-button" onClick={resetAdventure}>Ja, löschen</button> <button className="small-button" onClick={() => setShowResetConfirm(false)}>Abbrechen</button></div>}<p className="hint">KI-Dialoge, Cloud-Speicherung und geräteübergreifende Spielstände sind noch nicht angeschlossen. Der Prototyp funktioniert ohne Konto und API-Schlüssel.</p></section>}
+    {tab !== "Einstellungen" && <nav className="main-navigation" aria-label="Hauptnavigation">
+      {NAV_ITEMS.map((item) => <button key={item.id} className="main-nav-item" aria-pressed={activeSection === item.id} onClick={() => setTab(SECTION_TABS[item.id][0])}>
+        <NavigationIcon name={item.id}/><span>{item.label}</span>
+      </button>)}
+    </nav>}
     <footer className="footer-note">ARKANUM · EIN ABENTEUER IM KÖNIGREICH ARTEMIS</footer>
   </main>;
 }
