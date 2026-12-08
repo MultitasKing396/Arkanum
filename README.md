@@ -16,6 +16,7 @@ Der erste vertikale Spielabschnitt enthält:
 - Klassenspezifische Kampfzauber für Magier und Kleriker mit Mana-Kosten
 - Charakterblatt, Inventar, Auftragsbuch, Karte und Chronik
 - Automatisches Speichern im Browser (localStorage)
+- Export und Import von Spielständen als validierte JSON-Sicherung
 
 ## Lokal starten
 
