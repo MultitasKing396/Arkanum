@@ -134,12 +134,17 @@ function handleTalk(state: GameState, npcId: string): GameState {
 }
 
 export function availableActions(state: GameState): GameAction[] {
-  if (state.combat) return [
-    { id: "attack", label: "Angreifen", description: "Führe einen Waffenangriff aus.", command: "attack", variant: "primary" },
-    { id: "defend", label: "Verteidigen", description: "Verringere den Schaden des nächsten Treffers.", command: "defend" },
-    { id: "potion", label: "Heiltrank trinken", description: "Stellt Lebenspunkte wieder her.", command: "potion", disabled: !state.player.inventory.some((item) => item.heal && item.heal >= 8 && item.quantity > 0) },
-    { id: "flee", label: "Fliehen", description: "Versuche, dich aus dem Kampf zu lösen.", command: "flee", variant: "danger" },
-  ];
+  if (state.combat) {
+    const actions: GameAction[] = [
+      { id: "attack", label: "Angreifen", description: "Führe einen Waffenangriff aus.", command: "attack", variant: "primary" },
+      { id: "defend", label: "Verteidigen", description: "Verringere den Schaden des nächsten Treffers.", command: "defend" },
+      { id: "potion", label: "Heiltrank trinken", description: "Stellt Lebenspunkte wieder her.", command: "potion", disabled: !state.player.inventory.some((item) => item.heal && item.heal >= 8 && item.quantity > 0) },
+      { id: "flee", label: "Fliehen", description: "Versuche, dich aus dem Kampf zu lösen.", command: "flee", variant: "danger" },
+    ];
+    if (state.player.classOrigin === "Magier") actions.splice(1, 0, { id: "arcane-bolt", label: "Arkane Geschosse · 3 Mana", description: "Wirke einen magischen Angriff aus der Distanz.", command: "spell:arcane-bolt", disabled: state.player.mana < 3 });
+    if (state.player.classOrigin === "Kleriker") actions.splice(1, 0, { id: "healing-light", label: "Heilendes Licht · 4 Mana", description: "Stelle Lebenspunkte wieder her.", command: "spell:healing-light", disabled: state.player.mana < 4 || state.player.hp === state.player.maxHp });
+    return actions;
+  }
   let actions = [...ACTIONS[state.locationId]];
   if (state.locationId === "banditenlager" && state.flags.includes("bandit-defeated")) {
     actions = [
@@ -153,6 +158,29 @@ export function availableActions(state: GameState): GameAction[] {
 export function performAction(input: GameState, command: string): GameState {
   if (input.combat) {
     if (command === "attack") return playerAttack(input);
+    if (command === "spell:arcane-bolt" && input.player.classOrigin === "Magier") {
+      if (input.player.mana < 3) return addLog(input, "Dein Mana reicht für diesen Zauber nicht aus.", "system");
+      const mana = input.player.mana - 3;
+      const die = roll();
+      const modifier = attributeModifier(input.player.attributes.intelligence) + 2;
+      const total = die + modifier;
+      const nextState = { ...input, player: { ...input.player, mana } };
+      if (die === 1 || (die !== 20 && total < input.combat.armorClass)) {
+        return enemyTurn(addLog(nextState, `Deine arkanen Geschosse verfehlen (Wurf ${die} + ${modifier} = ${total}).`, "combat"));
+      }
+      const damage = roll(8) + (die === 20 ? roll(8) : 0);
+      const hp = Math.max(0, input.combat.hp - damage);
+      let next = addLog({ ...nextState, combat: { ...input.combat, hp } }, `${die === 20 ? "Kritischer Zauber! " : "Treffer! "}Deine arkanen Geschosse verursachen ${damage} Schaden.`, "combat");
+      if (hp <= 0) return victory(next);
+      return enemyTurn({ ...next, combat: { ...next.combat!, round: input.combat.round + 1 } });
+    }
+    if (command === "spell:healing-light" && input.player.classOrigin === "Kleriker") {
+      if (input.player.mana < 4) return addLog(input, "Dein Mana reicht für diesen Zauber nicht aus.", "system");
+      if (input.player.hp === input.player.maxHp) return addLog(input, "Du bist bereits vollständig geheilt.", "system");
+      const restored = Math.min(10, input.player.maxHp - input.player.hp);
+      const nextState = { ...input, player: { ...input.player, mana: input.player.mana - 4, hp: input.player.hp + restored } };
+      return enemyTurn(addLog(nextState, `Heilendes Licht umgibt dich. Du stellst ${restored} LP wieder her.`, "combat"));
+    }
     if (command === "potion") return usePotionInCombat(input);
     if (command === "defend") {
       const next = addLog(input, "Du gehst in Deckung und hältst den Gegner im Blick.", "combat");
