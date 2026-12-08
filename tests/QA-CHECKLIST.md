@@ -15,3 +15,7 @@
 - [ ] Gegenstände beim Händler kaufen und im Inventar verwenden.
 - [ ] Neues Abenteuer über Einstellungen zurücksetzen.
 - [ ] Layout auf iPhone-Breite und Desktop prüfen.
+
+- [ ] Spielstand als JSON exportieren.
+- [ ] Exportdatei erneut importieren und Charakter/Inventar/Quest prüfen.
+- [ ] Ungültige JSON-Datei wird abgewiesen, ohne aktuellen Stand zu überschreiben.
